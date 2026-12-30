@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { AuthModal } from './components/AuthModal';
 import { CandlestickChart } from './components/CandlestickChart';
-import { MarketTickerBar } from './components/MarketTickerBar';
+import { AccountPanel } from './components/AccountPanel';
+import { NoticeBar } from './components/NoticeBar';
+import { StatusFooter } from './components/StatusFooter';
+import { MobileChartView } from './components/MobileChartView';
+import { TickerTape } from './components/TickerTape';
+import { MarketTickerBar, type MobileTradeView } from './components/MarketTickerBar';
 import { type ActivePage, Navbar } from './components/Navbar';
 import { OrderBookPanel } from './components/OrderBookPanel';
 import { OrderEntryPanel } from './components/OrderEntryPanel';
@@ -12,115 +17,110 @@ import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { TradingProvider, useTrading } from './context/TradingContext';
 import { AssetsPage } from './pages/AssetsPage';
+import { HomePage } from './pages/HomePage';
+import { MarketsPage } from './pages/MarketsPage';
 import { TradeHistoryPage } from './pages/TradeHistoryPage';
 
-type MobileTradeTab = 'order' | 'chart' | 'book';
+
+const PAGES: ActivePage[] = ['home', 'markets', 'trade', 'history', 'assets', 'journal'];
 
 const MainShell: React.FC = () => {
-  // "#journal" in the URL opens the journal manager directly
-  const [activePage, setActivePage] = useState<ActivePage>(() =>
-    window.location.hash === '#journal' ? 'journal' : 'trade'
-  );
-  const [mobileTab, setMobileTab] = useState<MobileTradeTab>('order');
-  const { positions, openOrders } = useTrading();
-  const { t } = useLanguage();
+  // Each page has a URL hash (#home, #markets, #trade, #history, #assets, #journal)
+  const [activePage, setActivePageState] = useState<ActivePage>(() => {
+    const h = window.location.hash.slice(1) as ActivePage;
+    return PAGES.includes(h) ? h : 'trade';
+  });
+  const setActivePage = (p: ActivePage) => {
+    setActivePageState(p);
+    if (window.location.hash !== `#${p}`) window.history.replaceState(null, '', `#${p}`);
+  };
+  const [mobileView, setMobileView] = useState<MobileTradeView>('trade');
+  const { setSelectedSymbol } = useTrading();
+  const openTrade = (symbol: string) => {
+    setSelectedSymbol(symbol);
+    setMobileView('trade');
+    setActivePage('trade');
+    window.scrollTo(0, 0);
+  };
+  const { lang } = useLanguage();
+  const isVi = lang === 'vi';
 
   return (
-    <div className="min-h-screen bg-[#0b0c0e] text-white flex flex-col pb-14 lg:pb-0">
+    <div className="min-h-screen bg-[#0a0a0b] text-white flex flex-col pb-14 lg:pb-0 overflow-x-clip">
       <Navbar activePage={activePage} onNavigate={setActivePage} />
 
       {activePage === 'trade' && (
         <main className="flex-1 flex flex-col">
-          <MarketTickerBar />
-
-          {/* Mobile Sub-Tabs (mobile) */}
-          <div className="lg:hidden bg-[#121316] border-b border-[#262930] px-3 flex items-center gap-5 sticky top-12 z-30">
-            <button
-              onClick={() => setMobileTab('order')}
-              className={`py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
-                mobileTab === 'order'
-                  ? 'border-[#00c087] text-white'
-                  : 'border-transparent text-[#848e9c]'
-              }`}
-            >
-              {t('mobileTabOrder', { count: positions.length + openOrders.length })}
-            </button>
-            <button
-              onClick={() => setMobileTab('chart')}
-              className={`py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
-                mobileTab === 'chart'
-                  ? 'border-[#00c087] text-white'
-                  : 'border-transparent text-[#848e9c]'
-              }`}
-            >
-              {t('mobileTabChart')}
-            </button>
-            <button
-              onClick={() => setMobileTab('book')}
-              className={`py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
-                mobileTab === 'book'
-                  ? 'border-[#00c087] text-white'
-                  : 'border-transparent text-[#848e9c]'
-              }`}
-            >
-              {t('mobileTabBook')}
-            </button>
+          {/* ---------- Mobile ---------- */}
+          <div className={`lg:hidden flex flex-col flex-1 ${mobileView === 'chart' ? 'h-[calc(100dvh-44px-56px)]' : ''}`}>
+            <MarketTickerBar only="mobile" mobileView={mobileView} onMobileViewChange={setMobileView} />
+            {mobileView === 'trade' ? (
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,44%)] gap-2.5 px-3 pb-3 bg-[#101011]">
+                <OrderEntryPanel compact />
+                <OrderBookPanel compact />
+              </div>
+            ) : (
+              <MobileChartView />
+            )}
+            {mobileView === 'trade' && (
+              <PositionsPanel onOpenHistoryPage={() => setActivePage('history')} />
+            )}
+            {mobileView === 'chart' && (
+              <div className="shrink-0 px-3 py-3 bg-[#0a0a0b]">
+                <button
+                  onClick={() => {
+                    setMobileView('trade');
+                    window.scrollTo(0, 0);
+                  }}
+                  className="w-full py-3 rounded-lg bg-white text-black font-semibold text-sm cursor-pointer active:opacity-80"
+                >
+                  {isVi ? 'Giao dịch' : 'Trade'}
+                </button>
+              </div>
+            )}
           </div>
 
-          {/* Mobile Trade Content */}
-          <div className="lg:hidden p-2 flex flex-col gap-2 flex-1">
-            {mobileTab === 'order' && (
-              <>
-                <OrderEntryPanel />
-                <PositionsPanel onOpenHistoryPage={() => setActivePage('history')} />
-              </>
-            )}
-
-            {mobileTab === 'chart' && (
-              <>
-                <div className="h-[430px]">
+          {/* ---------- Desktop: main column + full-height trade sidebar ---------- */}
+          <div className="hidden lg:flex flex-1 min-h-0">
+            <div className="flex-1 min-w-0 flex flex-col">
+              <TickerTape />
+              <MarketTickerBar only="desktop" />
+              <NoticeBar />
+              <div className="grid grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px] gap-1 p-1 h-[600px]">
+                <div className="min-w-0 min-h-0">
                   <CandlestickChart />
                 </div>
-                <div className="grid grid-cols-2 gap-2 pt-1">
-                  <button
-                    onClick={() => setMobileTab('order')}
-                    className="py-2.5 rounded-md bg-[#00c087] text-black font-semibold text-xs cursor-pointer"
-                  >
-                    {t('openLong')}
-                  </button>
-                  <button
-                    onClick={() => setMobileTab('order')}
-                    className="py-2.5 rounded-md bg-[#f6465d] text-white font-semibold text-xs cursor-pointer"
-                  >
-                    {t('openShort')}
-                  </button>
+                <div className="min-w-0 min-h-0">
+                  <OrderBookPanel />
                 </div>
-              </>
-            )}
-
-            {mobileTab === 'book' && (
-              <div className="min-h-[480px]">
-                <OrderBookPanel />
               </div>
-            )}
-          </div>
-
-          {/* Desktop Pro Terminal Grid */}
-          <div className="hidden lg:flex p-2 flex-col gap-2 flex-1">
-            <div className="grid lg:grid-cols-[1fr_260px_300px] xl:grid-cols-[1fr_280px_320px] gap-2">
-              <div className="min-h-[460px]">
-                <CandlestickChart />
-              </div>
-              <div className="min-h-[460px]">
-                <OrderBookPanel />
-              </div>
-              <div className="min-h-[460px]">
-                <OrderEntryPanel />
+              <div className="flex-1 flex flex-col [&>div]:flex-1">
+                <PositionsPanel onOpenHistoryPage={() => setActivePage('history')} />
               </div>
             </div>
 
-            <PositionsPanel onOpenHistoryPage={() => setActivePage('history')} />
+            <aside className="w-[320px] xl:w-[340px] shrink-0 border-l border-[#262930] bg-[#101011] flex flex-col">
+              <div className="h-11 px-3.5 flex items-end gap-4 border-b border-[#262930]">
+                <span className="pb-2 text-sm font-semibold text-white border-b-2 border-white">
+                  {isVi ? 'Giao dịch' : 'Trade'}
+                </span>
+              </div>
+              <OrderEntryPanel />
+              <AccountPanel />
+            </aside>
           </div>
+        </main>
+      )}
+
+      {activePage === 'home' && (
+        <main className="flex-1">
+          <HomePage onNavigate={setActivePage} onOpenTrade={openTrade} />
+        </main>
+      )}
+
+      {activePage === 'markets' && (
+        <main className="flex-1">
+          <MarketsPage onOpenTrade={openTrade} />
         </main>
       )}
 
@@ -142,6 +142,7 @@ const MainShell: React.FC = () => {
         </main>
       )}
 
+      <StatusFooter onOpenHistory={() => setActivePage('history')} onOpenMarkets={() => setActivePage('markets')} />
       <AuthModal />
       <ToastContainer />
     </div>

@@ -599,7 +599,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({
       try {
         const [okxCandles, okxBook, okxTrades, fundMark] = await Promise.all([
           fetchOkxCandles(selectedSymbol, timeframe, 300),
-          fetchOkxOrderBook(selectedSymbol, 12),
+          fetchOkxOrderBook(selectedSymbol, 50),
           fetchOkxTrades(selectedSymbol, 25),
           fetchOkxFundingAndMark(selectedSymbol),
         ]);
@@ -638,7 +638,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({
     const bookTimer = setInterval(async () => {
       if (!isLiveOkxRef.current) return;
       try {
-        const book = await fetchOkxOrderBook(selectedSymbol, 12);
+        const book = await fetchOkxOrderBook(selectedSymbol, 50);
         if (!cancelled) setOrderBook(book);
       } catch {
         // ignore transient error
@@ -726,6 +726,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({
                   high24h: parseFloat(t.high24h) || cur.high24h,
                   low24h: parseFloat(t.low24h) || cur.low24h,
                   volume24h: (parseFloat(t.volCcy24h) || 0) * last || cur.volume24h,
+                  volume24hBase: parseFloat(t.volCcy24h) || cur.volume24hBase,
                 },
               };
               evaluatePositionsAndOrders(updated);

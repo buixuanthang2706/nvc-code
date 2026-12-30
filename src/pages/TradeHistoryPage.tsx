@@ -222,7 +222,7 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
           <span className={`${base} bg-sky-500/10 text-sky-400 border-sky-500/30`}>Thủ công</span>
         )}
         {src === 'sample' && (
-          <span className={`${base} bg-[#20232a] text-[#848e9c] border-[#2b303a]`}>Mẫu</span>
+          <span className={`${base} bg-[#232326] text-[#848e9c] border-[#2b303a]`}>Mẫu</span>
         )}
         {p.editedAt && (
           <span
@@ -247,7 +247,7 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
         <div className="flex items-center gap-3">
           <button
             onClick={onBackToTrade}
-            className="p-2 rounded-lg bg-[#181a1f] hover:bg-[#20232a] border border-[#262930] text-[#d1d4dc] cursor-pointer"
+            className="p-2 rounded-lg bg-[#19191b] hover:bg-[#232326] border border-[#262930] text-[#d1d4dc] cursor-pointer"
             title="Quay lại giao dịch"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -272,25 +272,25 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
               setSubTab('positions');
               setModalItem(null);
             }}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#00c087] hover:bg-[#00d696] text-xs font-semibold text-black cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#2ebdcf] hover:bg-[#46cfe0] text-xs font-semibold text-white cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Thêm lệnh</span>
           </button>
           <button
             onClick={handleExportJson}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#181a1f] hover:bg-[#20232a] border border-[#262930] text-xs font-medium text-white cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#19191b] hover:bg-[#232326] border border-[#262930] text-xs font-medium text-white cursor-pointer"
             title="Sao lưu toàn bộ nhật ký vị thế ra JSON"
           >
-            <FileJson className="w-3.5 h-3.5 text-[#00c087]" />
+            <FileJson className="w-3.5 h-3.5 text-[#2ebdcf]" />
             <span>Xuất JSON</span>
           </button>
           <button
             onClick={() => importRef.current?.click()}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#181a1f] hover:bg-[#20232a] border border-[#262930] text-xs font-medium text-white cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#19191b] hover:bg-[#232326] border border-[#262930] text-xs font-medium text-white cursor-pointer"
             title="Nhập nhật ký từ JSON (gắn nhãn Thủ công)"
           >
-            <Upload className="w-3.5 h-3.5 text-[#00c087]" />
+            <Upload className="w-3.5 h-3.5 text-[#2ebdcf]" />
             <span>Nhập JSON</span>
           </button>
           <input
@@ -304,9 +304,9 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
           )}
           <button
             onClick={handleExportCsv}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#181a1f] hover:bg-[#20232a] border border-[#262930] text-xs font-medium text-white cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#19191b] hover:bg-[#232326] border border-[#262930] text-xs font-medium text-white cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5 text-[#00c087]" />
+            <Download className="w-3.5 h-3.5 text-[#2ebdcf]" />
             <span>{t('exportCsv')}</span>
           </button>
         </div>
@@ -318,11 +318,11 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
 
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-[#121316] border border-[#262930] rounded-lg p-4">
+        <div className="bg-[#101011] border border-[#262930] rounded-lg p-4">
           <div className="text-xs text-[#848e9c] mb-1">{t('totalRealizedPnl')}</div>
           <div
             className={`text-xl font-bold font-mono-num flex items-center gap-1.5 ${
-              stats.totalPnl >= 0 ? 'text-[#00c087]' : 'text-[#f6465d]'
+              stats.totalPnl >= 0 ? 'text-[#2ebdcf]' : 'text-[#f0466e]'
             }`}
           >
             {stats.totalPnl >= 0 ? (
@@ -334,7 +334,7 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
           </div>
         </div>
 
-        <div className="bg-[#121316] border border-[#262930] rounded-lg p-4">
+        <div className="bg-[#101011] border border-[#262930] rounded-lg p-4">
           <div className="text-xs text-[#848e9c] mb-1">{t('winRate')}</div>
           <div className="text-xl font-bold font-mono-num text-white">
             {stats.winRate.toFixed(1)}%
@@ -344,14 +344,14 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
           </div>
         </div>
 
-        <div className="bg-[#121316] border border-[#262930] rounded-lg p-4">
+        <div className="bg-[#101011] border border-[#262930] rounded-lg p-4">
           <div className="text-xs text-[#848e9c] mb-1">{t('totalVolume')}</div>
           <div className="text-xl font-bold font-mono-num text-white">
             {formatCompactUsdt(stats.totalVolume)} USDT
           </div>
         </div>
 
-        <div className="bg-[#121316] border border-[#262930] rounded-lg p-4">
+        <div className="bg-[#101011] border border-[#262930] rounded-lg p-4">
           <div className="text-xs text-[#848e9c] mb-1">{t('totalFees')}</div>
           <div className="text-xl font-bold font-mono-num text-[#d1d4dc]">
             {formatUsdt(stats.totalFees)} USDT
@@ -360,7 +360,7 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
       </div>
 
       {/* Main History Table Card */}
-      <div className="bg-[#121316] border border-[#262930] rounded-lg overflow-hidden">
+      <div className="bg-[#101011] border border-[#262930] rounded-lg overflow-hidden">
         {/* Sub-tabs & Filters */}
         <div className="px-4 pt-3 pb-3 border-b border-[#262930] flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-5">
@@ -368,7 +368,7 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
               onClick={() => setSubTab('positions')}
               className={`pb-1.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
                 subTab === 'positions'
-                  ? 'border-[#00c087] text-white'
+                  ? 'border-[#2ebdcf] text-white'
                   : 'border-transparent text-[#848e9c] hover:text-white'
               }`}
             >
@@ -378,7 +378,7 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
               onClick={() => setSubTab('orders')}
               className={`pb-1.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
                 subTab === 'orders'
-                  ? 'border-[#00c087] text-white'
+                  ? 'border-[#2ebdcf] text-white'
                   : 'border-transparent text-[#848e9c] hover:text-white'
               }`}
             >
@@ -388,7 +388,7 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
               onClick={() => setSubTab('transactions')}
               className={`pb-1.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
                 subTab === 'transactions'
-                  ? 'border-[#00c087] text-white'
+                  ? 'border-[#2ebdcf] text-white'
                   : 'border-transparent text-[#848e9c] hover:text-white'
               }`}
             >
@@ -397,7 +397,7 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <div className="flex items-center gap-1.5 bg-[#181a1f] border border-[#262930] rounded-md px-2.5 py-1.5">
+            <div className="flex items-center gap-1.5 bg-[#19191b] border border-[#262930] rounded-md px-2.5 py-1.5">
               <Filter className="w-3.5 h-3.5 text-[#848e9c]" />
               <select
                 value={symbolFilter}
@@ -406,11 +406,11 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
                 }
                 className="bg-transparent text-white outline-none cursor-pointer"
               >
-                <option value="ALL" className="bg-[#181a1f]">
+                <option value="ALL" className="bg-[#19191b]">
                   {t('allPairs')}
                 </option>
                 {(Object.keys(markets) as PairId[]).map((sym) => (
-                  <option key={sym} value={sym} className="bg-[#181a1f]">
+                  <option key={sym} value={sym} className="bg-[#19191b]">
                     {sym}
                   </option>
                 ))}
@@ -421,13 +421,13 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
               <select
                 value={sourceFilter}
                 onChange={(e) => setSourceFilter(e.target.value as typeof sourceFilter)}
-                className="bg-[#181a1f] border border-[#262930] rounded-md px-2.5 py-1.5 text-white outline-none cursor-pointer"
+                className="bg-[#19191b] border border-[#262930] rounded-md px-2.5 py-1.5 text-white outline-none cursor-pointer"
               >
-                <option value="ALL" className="bg-[#181a1f]">Mọi nguồn</option>
-                <option value="sim" className="bg-[#181a1f]">Giả lập</option>
-                <option value="manual" className="bg-[#181a1f]">Thủ công</option>
-                <option value="edited" className="bg-[#181a1f]">Đã sửa</option>
-                <option value="sample" className="bg-[#181a1f]">Mẫu</option>
+                <option value="ALL" className="bg-[#19191b]">Mọi nguồn</option>
+                <option value="sim" className="bg-[#19191b]">Giả lập</option>
+                <option value="manual" className="bg-[#19191b]">Thủ công</option>
+                <option value="edited" className="bg-[#19191b]">Đã sửa</option>
+                <option value="sample" className="bg-[#19191b]">Mẫu</option>
               </select>
             )}
 
@@ -437,21 +437,21 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
                 onChange={(e) =>
                   setSideFilter(e.target.value as 'ALL' | 'long' | 'short')
                 }
-                className="bg-[#181a1f] border border-[#262930] rounded-md px-2.5 py-1.5 text-white outline-none cursor-pointer"
+                className="bg-[#19191b] border border-[#262930] rounded-md px-2.5 py-1.5 text-white outline-none cursor-pointer"
               >
-                <option value="ALL" className="bg-[#181a1f]">
+                <option value="ALL" className="bg-[#19191b]">
                   {t('allSides')}
                 </option>
-                <option value="long" className="bg-[#181a1f]">
+                <option value="long" className="bg-[#19191b]">
                   Long
                 </option>
-                <option value="short" className="bg-[#181a1f]">
+                <option value="short" className="bg-[#19191b]">
                   Short
                 </option>
               </select>
             )}
 
-            <div className="flex items-center gap-1.5 bg-[#181a1f] border border-[#262930] rounded-md px-2.5 py-1.5">
+            <div className="flex items-center gap-1.5 bg-[#19191b] border border-[#262930] rounded-md px-2.5 py-1.5">
               <Search className="w-3.5 h-3.5 text-[#848e9c]" />
               <input
                 type="text"
@@ -500,7 +500,7 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
                     const m = mkt(ph.symbol);
                     const win = ph.realizedPnl >= 0;
                     return (
-                      <tr key={ph.id} className="hover:bg-[#181a1f]">
+                      <tr key={ph.id} className="hover:bg-[#19191b]">
                         <td className="py-3 px-4 text-[#848e9c]">
                           {formatDateTime(ph.closedAt)}
                         </td>
@@ -517,8 +517,8 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
                           <span
                             className={`px-1.5 py-0.5 rounded text-[11px] font-medium ${
                               ph.side === 'long'
-                                ? 'bg-[#00c087]/15 text-[#00c087]'
-                                : 'bg-[#f6465d]/15 text-[#f6465d]'
+                                ? 'bg-[#2ebdcf]/15 text-[#2ebdcf]'
+                                : 'bg-[#f0466e]/15 text-[#f0466e]'
                             }`}
                           >
                             {ph.side === 'long' ? 'Long' : 'Short'}{' '}
@@ -547,10 +547,10 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
                           <span
                             className={`px-2 py-0.5 rounded text-[11px] ${
                               ph.closeReason === 'Take Profit'
-                                ? 'bg-[#00c087]/15 text-[#00c087]'
+                                ? 'bg-[#2ebdcf]/15 text-[#2ebdcf]'
                                 : ph.closeReason === 'Liquidated'
-                                ? 'bg-[#f6465d]/20 text-[#f6465d]'
-                                : 'bg-[#20232a] text-[#d1d4dc]'
+                                ? 'bg-[#f0466e]/20 text-[#f0466e]'
+                                : 'bg-[#232326] text-[#d1d4dc]'
                             }`}
                           >
                             {ph.closeReason}
@@ -558,7 +558,7 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
                         </td>
                         <td
                           className={`py-3 px-4 text-right font-semibold ${
-                            win ? 'text-[#00c087]' : 'text-[#f6465d]'
+                            win ? 'text-[#2ebdcf]' : 'text-[#f0466e]'
                           }`}
                         >
                           <div>{formatUsdt(ph.realizedPnl, true)} USDT</div>
@@ -571,7 +571,7 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
                         <td className="py-3 px-3 text-right whitespace-nowrap">
                           <button
                             onClick={() => setModalItem(ph)}
-                            className="p-1 rounded hover:bg-[#20232a] text-[#848e9c] hover:text-white cursor-pointer"
+                            className="p-1 rounded hover:bg-[#232326] text-[#848e9c] hover:text-white cursor-pointer"
                             title="Sửa"
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -579,7 +579,7 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
                           {ph.original && (
                             <button
                               onClick={() => restoreJournalTrade(ph.id)}
-                              className="p-1 rounded hover:bg-[#20232a] text-[#848e9c] hover:text-amber-400 cursor-pointer"
+                              className="p-1 rounded hover:bg-[#232326] text-[#848e9c] hover:text-amber-400 cursor-pointer"
                               title="Khôi phục bản gốc"
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
@@ -587,7 +587,7 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
                           )}
                           <button
                             onClick={() => handleDelete(ph)}
-                            className="p-1 rounded hover:bg-[#20232a] text-[#848e9c] hover:text-[#f6465d] cursor-pointer"
+                            className="p-1 rounded hover:bg-[#232326] text-[#848e9c] hover:text-[#f0466e] cursor-pointer"
                             title="Xóa"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -632,7 +632,7 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
                     const m = mkt(ord.symbol);
                     const isLongAction = ord.action.includes('Long');
                     return (
-                      <tr key={ord.id} className="hover:bg-[#181a1f]">
+                      <tr key={ord.id} className="hover:bg-[#19191b]">
                         <td className="py-3 px-4 text-[#848e9c]">{ord.id}</td>
                         <td className="py-3 px-3 text-[#848e9c]">
                           {formatDateTime(ord.createdAt)}
@@ -643,12 +643,12 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
                         <td className="py-3 px-3 font-sans">
                           <span
                             className={`font-medium ${
-                              isLongAction ? 'text-[#00c087]' : 'text-[#f6465d]'
+                              isLongAction ? 'text-[#2ebdcf]' : 'text-[#f0466e]'
                             }`}
                           >
                             {ord.action}
                           </span>
-                          <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-[#20232a] text-[#848e9c] uppercase">
+                          <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-[#232326] text-[#848e9c] uppercase">
                             {ord.orderType} {ord.leverage}x
                           </span>
                         </td>
@@ -674,8 +674,8 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
                           <span
                             className={`px-2 py-0.5 rounded text-[11px] font-medium ${
                               ord.status === 'Filled'
-                                ? 'bg-[#00c087]/15 text-[#00c087]'
-                                : 'bg-[#20232a] text-[#848e9c]'
+                                ? 'bg-[#2ebdcf]/15 text-[#2ebdcf]'
+                                : 'bg-[#232326] text-[#848e9c]'
                             }`}
                           >
                             {ord.status === 'Filled' ? t('statusFilled') : t('statusCancelled')}
@@ -707,12 +707,12 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
               </thead>
               <tbody className="divide-y divide-[#262930]/50 font-mono-num">
                 {filteredTransactions.map((tx) => (
-                  <tr key={tx.id} className="hover:bg-[#181a1f]">
+                  <tr key={tx.id} className="hover:bg-[#19191b]">
                     <td className="py-3 px-4 text-[#848e9c]">
                       {formatDateTime(tx.createdAt)}
                     </td>
                     <td className="py-3 px-3 font-sans">
-                      <span className="px-2 py-0.5 rounded bg-[#20232a] text-[#d1d4dc] text-[11px]">
+                      <span className="px-2 py-0.5 rounded bg-[#232326] text-[#d1d4dc] text-[11px]">
                         {tx.type}
                       </span>
                     </td>
@@ -724,7 +724,7 @@ export const TradeHistoryPage: React.FC<TradeHistoryPageProps> = ({
                     </td>
                     <td
                       className={`py-3 px-3 text-right font-semibold ${
-                        tx.amount >= 0 ? 'text-[#00c087]' : 'text-[#f6465d]'
+                        tx.amount >= 0 ? 'text-[#2ebdcf]' : 'text-[#f0466e]'
                       }`}
                     >
                       {formatUsdt(tx.amount, true)}

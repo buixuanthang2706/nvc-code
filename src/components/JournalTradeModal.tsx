@@ -102,14 +102,14 @@ export const JournalTradeModal: React.FC<Props> = ({ editing, onClose }) => {
   };
 
   const field =
-    'w-full bg-[#0f1013] border border-[#262930] rounded-md px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#00c087]';
+    'w-full bg-[#0c0c0d] border border-[#262930] rounded-md px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#2ebdcf]';
   const label = 'block text-[11px] text-[#848e9c] mb-1';
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
       <form
         onSubmit={handleSubmit}
-        className="bg-[#181a1f] border border-[#2b303a] rounded-xl w-full max-w-lg p-5 shadow-2xl relative max-h-[90vh] overflow-y-auto"
+        className="bg-[#19191b] border border-[#2b303a] rounded-xl w-full max-w-lg p-5 shadow-2xl relative max-h-[90vh] overflow-y-auto"
       >
         <button
           type="button"
@@ -133,7 +133,7 @@ export const JournalTradeModal: React.FC<Props> = ({ editing, onClose }) => {
             <label className={label}>Cặp giao dịch</label>
             <select value={symbol} onChange={(e) => setSymbol(e.target.value)} className={field}>
               {symbolOptions.map((s) => (
-                <option key={s} value={s} className="bg-[#181a1f]">
+                <option key={s} value={s} className="bg-[#19191b]">
                   {s}
                 </option>
               ))}
@@ -151,9 +151,9 @@ export const JournalTradeModal: React.FC<Props> = ({ editing, onClose }) => {
                   className={`py-1.5 rounded-md text-xs font-semibold cursor-pointer border ${
                     side === s
                       ? s === 'long'
-                        ? 'bg-[#00c087]/20 border-[#00c087] text-[#00c087]'
-                        : 'bg-[#f6465d]/20 border-[#f6465d] text-[#f6465d]'
-                      : 'bg-[#0f1013] border-[#262930] text-[#848e9c]'
+                        ? 'bg-[#2ebdcf]/20 border-[#2ebdcf] text-[#2ebdcf]'
+                        : 'bg-[#f0466e]/20 border-[#f0466e] text-[#f0466e]'
+                      : 'bg-[#0c0c0d] border-[#262930] text-[#848e9c]'
                   }`}
                 >
                   {s === 'long' ? 'Long' : 'Short'}
@@ -170,8 +170,8 @@ export const JournalTradeModal: React.FC<Props> = ({ editing, onClose }) => {
                 onChange={(e) => setMarginMode(e.target.value as MarginMode)}
                 className={field}
               >
-                <option value="isolated" className="bg-[#181a1f]">Cô lập</option>
-                <option value="cross" className="bg-[#181a1f]">Chéo</option>
+                <option value="isolated" className="bg-[#19191b]">Cô lập</option>
+                <option value="cross" className="bg-[#19191b]">Chéo</option>
               </select>
             </div>
             <div>
@@ -192,7 +192,7 @@ export const JournalTradeModal: React.FC<Props> = ({ editing, onClose }) => {
               className={field}
             >
               {CLOSE_REASONS.map((r) => (
-                <option key={r} value={r} className="bg-[#181a1f]">{r}</option>
+                <option key={r} value={r} className="bg-[#19191b]">{r}</option>
               ))}
             </select>
           </div>
@@ -232,20 +232,20 @@ export const JournalTradeModal: React.FC<Props> = ({ editing, onClose }) => {
         </div>
 
         {preview && (
-          <div className="mt-4 grid grid-cols-4 gap-2 text-[11px] bg-[#0f1013] border border-[#262930] rounded-md p-3 font-mono-num">
+          <div className="mt-4 grid grid-cols-4 gap-2 text-[11px] bg-[#0c0c0d] border border-[#262930] rounded-md p-3 font-mono-num">
             <div>
               <div className="text-[#848e9c]">Ký quỹ</div>
               <div className="text-white">{formatUsdt(preview.margin)}</div>
             </div>
             <div>
               <div className="text-[#848e9c]">PnL</div>
-              <div className={preview.realizedPnl >= 0 ? 'text-[#00c087]' : 'text-[#f6465d]'}>
+              <div className={preview.realizedPnl >= 0 ? 'text-[#2ebdcf]' : 'text-[#f0466e]'}>
                 {formatUsdt(preview.realizedPnl, true)}
               </div>
             </div>
             <div>
               <div className="text-[#848e9c]">ROE</div>
-              <div className={preview.roePercent >= 0 ? 'text-[#00c087]' : 'text-[#f6465d]'}>
+              <div className={preview.roePercent >= 0 ? 'text-[#2ebdcf]' : 'text-[#f0466e]'}>
                 {preview.roePercent.toFixed(2)}%
               </div>
             </div>
@@ -256,19 +256,19 @@ export const JournalTradeModal: React.FC<Props> = ({ editing, onClose }) => {
           </div>
         )}
 
-        {error && <div className="mt-3 text-xs text-[#f6465d]">{error}</div>}
+        {error && <div className="mt-3 text-xs text-[#f0466e]">{error}</div>}
 
         <div className="mt-4 flex justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-md text-xs bg-[#20232a] text-[#d1d4dc] hover:bg-[#2b303a] cursor-pointer"
+            className="px-4 py-2 rounded-md text-xs bg-[#232326] text-[#d1d4dc] hover:bg-[#2b303a] cursor-pointer"
           >
             Hủy
           </button>
           <button
             type="submit"
-            className="px-4 py-2 rounded-md text-xs font-semibold bg-[#00c087] text-black hover:bg-[#00d696] cursor-pointer"
+            className="px-4 py-2 rounded-md text-xs font-semibold bg-[#2ebdcf] text-white hover:bg-[#46cfe0] cursor-pointer"
           >
             {editing ? 'Lưu thay đổi' : 'Thêm vào nhật ký'}
           </button>

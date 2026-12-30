@@ -19,6 +19,7 @@ export interface MarketInfo {
   high24h: number;
   low24h: number;
   volume24h: number; // in USDT
+  volume24hBase?: number; // in base coin (OKX volCcy24h)
   fundingRate: number; // e.g. 0.0001 = 0.01%
   maxLeverage: number;
   priceDecimals: number;

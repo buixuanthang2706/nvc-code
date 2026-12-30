@@ -117,6 +117,7 @@ export async function fetchTop100OkxMarkets(): Promise<MarketInfo[]> {
         high24h,
         low24h,
         volume24h: volumeUsdt,
+        volume24hBase: volCcy,
         fundingRate: 0.0001,
         maxLeverage,
         priceDecimals,
@@ -185,6 +186,17 @@ export async function fetchOkxCandles(
   return parsed.sort((a, b) => a.time - b.time);
 }
 
+/** Open interest of a perpetual, in USDT. */
+export async function fetchOkxOpenInterestUsd(instId: string): Promise<number> {
+  const res = await fetch(
+    `${OKX_BASE}/api/v5/public/open-interest?instType=SWAP&instId=${encodeURIComponent(instId)}`
+  );
+  if (!res.ok) throw new Error(`OKX open-interest HTTP ${res.status}`);
+  const json = (await res.json()) as OkxResponse<Array<{ oiUsd: string }>>;
+  if (json.code !== '0' || !json.data?.[0]) throw new Error(json.msg || 'OKX open-interest error');
+  return parseFloat(json.data[0].oiUsd) || 0;
+}
+
 export async function fetchOkxOrderBook(
   instId: string,
   sz = 12
@@ -203,7 +215,7 @@ export async function fetchOkxOrderBook(
   const raw = json.data[0];
   let askCum = 0;
   const asks: OrderBookLevel[] = raw.asks
-    .slice(0, 11)
+    .slice(0, sz)
     .map((a) => {
       const price = parseFloat(a[0]);
       const size = parseFloat(a[1]);
@@ -213,7 +225,7 @@ export async function fetchOkxOrderBook(
     .reverse();
 
   let bidCum = 0;
-  const bids: OrderBookLevel[] = raw.bids.slice(0, 11).map((b) => {
+  const bids: OrderBookLevel[] = raw.bids.slice(0, sz).map((b) => {
     const price = parseFloat(b[0]);
     const size = parseFloat(b[1]);
     bidCum += size;

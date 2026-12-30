@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
 :root {
-  --okx-bg: #0b0c0e;
-  --okx-surface: #121316;
-  --okx-panel: #181a1f;
-  --okx-hover: #20232a;
+  --okx-bg: #0a0a0b;
+  --okx-surface: #101011;
+  --okx-panel: #19191b;
+  --okx-hover: #232326;
   --okx-border: #262930;
-  --okx-green: #00c087;
-  --okx-green-hover: #00d696;
-  --okx-red: #f6465d;
-  --okx-red-hover: #ff5970;
+  --okx-green: #2ebdcf;
+  --okx-green-hover: #46cfe0;
+  --okx-red: #f0466e;
+  --okx-red-hover: #ff5c84;
   --okx-text-primary: #f5f5f5;
   --okx-text-secondary: #848e9c;
   --okx-text-muted: #5e6673;
@@ -44,7 +44,7 @@ body {
   height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: #121316;
+  background: #101011;
 }
 ::-webkit-scrollbar-thumb {
   background: #2b303a;
@@ -71,7 +71,7 @@ input[type='range'].okx-slider::-webkit-slider-thumb {
   height: 14px;
   border-radius: 50%;
   background: #ffffff;
-  border: 2px solid #00c087;
+  border: 2px solid #2ebdcf;
   cursor: pointer;
   transition: transform 0.1s ease;
 }
@@ -104,23 +104,23 @@ input[type='range'].okx-slider::-webkit-slider-thumb:hover {
   background: #d1d5db;
 }
 
-[data-theme="light"] .bg-\[\#0b0c0e\] {
+[data-theme="light"] .bg-\[\#0a0a0b\] {
   background-color: #f3f4f6 !important;
 }
-[data-theme="light"] .bg-\[\#121316\],
-[data-theme="light"] .bg-\[\#121316\]\/95 {
+[data-theme="light"] .bg-\[\#101011\],
+[data-theme="light"] .bg-\[\#101011\]\/95 {
   background-color: #ffffff !important;
 }
 [data-theme="light"] .bg-\[\#16181c\] {
   background-color: #f9fafb !important;
 }
-[data-theme="light"] .bg-\[\#181a1f\],
-[data-theme="light"] .hover\:bg-\[\#181a1f\]:hover,
-[data-theme="light"] .hover\:bg-\[\#181a1f\]\/70:hover {
+[data-theme="light"] .bg-\[\#19191b\],
+[data-theme="light"] .hover\:bg-\[\#19191b\]:hover,
+[data-theme="light"] .hover\:bg-\[\#19191b\]\/70:hover {
   background-color: #f4f5f7 !important;
 }
-[data-theme="light"] .bg-\[\#20232a\],
-[data-theme="light"] .hover\:bg-\[\#20232a\]:hover,
+[data-theme="light"] .bg-\[\#232326\],
+[data-theme="light"] .hover\:bg-\[\#232326\]:hover,
 [data-theme="light"] .hover\:bg-\[\#1e2128\]:hover {
   background-color: #e9ecf1 !important;
 }
@@ -152,18 +152,34 @@ input[type='range'].okx-slider::-webkit-slider-thumb:hover {
 [data-theme="light"] .text-\[\#5e6673\] {
   color: #9ca3af !important;
 }
-[data-theme="light"] .bg-\[\#f6465d\],
-[data-theme="light"] .bg-\[\#f6465d\] .text-white {
+[data-theme="light"] .bg-\[\#f0466e\],
+[data-theme="light"] .bg-\[\#f0466e\] .text-white {
   color: #ffffff !important;
 }
 [data-theme="light"] .bg-white.text-black {
   background-color: #111827 !important;
   color: #ffffff !important;
 }
-[data-theme="light"] select option.bg-\[\#181a1f\] {
+[data-theme="light"] select option.bg-\[\#19191b\] {
   background-color: #ffffff !important;
   color: #111827 !important;
 }
 [data-theme="light"] input[type='range'].okx-slider {
   background: #d1d5db;
 }
+
+/* ================= Ticker tape ================= */
+@keyframes ticker-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.ticker-track {
+  animation: ticker-scroll 90s linear infinite;
+  width: max-content;
+}
+.ticker-tape:hover .ticker-track {
+  animation-play-state: paused;
+}
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

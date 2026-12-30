@@ -14,13 +14,15 @@ import {
   type ISeriesApi,
   LineSeries,
   LineStyle,
+  PriceScaleMode,
   type UTCTimestamp,
 } from 'lightweight-charts';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { useTrading } from '../context/TradingContext';
 import type { Candle, Timeframe } from '../types/trading';
-import { formatPrice } from '../utils/format';
+import { ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { displaySymbol, formatPrice } from '../utils/format';
 
 const TIMEFRAMES: Timeframe[] = ['1m', '5m', '15m', '1H', '4H', '1D'];
 
@@ -90,7 +92,21 @@ function calcBOLL(candles: Candle[], period = 20, mult = 2) {
   return { upper, mid, lower };
 }
 
-export const CandlestickChart: React.FC = () => {
+const TF_LABEL_VI: Record<Timeframe, string> = {
+  '1m': '1 phút',
+  '5m': '5 phút',
+  '15m': '15 phút',
+  '1H': '1 giờ',
+  '4H': '4 giờ',
+  '1D': '1 ngày',
+};
+
+function utcClock(): string {
+  return new Date().toISOString().slice(11, 19);
+}
+
+/** `mobile` renders the compact phone toolbar, overlay legend and scale footer. */
+export const CandlestickChart: React.FC<{ mobile?: boolean }> = ({ mobile = false }) => {
   const {
     markets,
     selectedSymbol,
@@ -100,8 +116,12 @@ export const CandlestickChart: React.FC = () => {
     positions,
     positionHistory,
   } = useTrading();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isVi = lang === 'vi';
   const { theme } = useTheme();
+  const [scaleMode, setScaleMode] = useState<'normal' | 'percent' | 'log'>('normal');
+  const [mobileMenu, setMobileMenu] = useState<'tf' | 'ind' | null>(null);
+  const [clock, setClock] = useState(utcClock);
 
   const market = markets[selectedSymbol];
   const containerRef = useRef<HTMLDivElement>(null);
@@ -158,7 +178,7 @@ export const CandlestickChart: React.FC = () => {
 
     const chart = createChart(el, {
       layout: {
-        background: { type: ColorType.Solid, color: '#121316' },
+        background: { type: ColorType.Solid, color: '#101011' },
         textColor: '#848e9c',
         fontFamily: "'JetBrains Mono', monospace",
         fontSize: 11,
@@ -184,24 +204,25 @@ export const CandlestickChart: React.FC = () => {
       },
       rightPriceScale: {
         borderColor: '#262930',
-        scaleMargins: { top: 0.1, bottom: 0.22 },
+        scaleMargins: { top: mobile ? 0.17 : 0.1, bottom: 0.22 },
       },
       timeScale: {
         borderColor: '#262930',
         timeVisible: true,
         secondsVisible: false,
+        barSpacing: mobile ? 9 : 6,
       },
       width: el.clientWidth,
       height: el.clientHeight,
     });
 
     const candleSeries = chart.addSeries(CandlestickSeries, {
-      upColor: '#00c087',
-      downColor: '#f6465d',
-      borderUpColor: '#00c087',
-      borderDownColor: '#f6465d',
-      wickUpColor: '#00c087',
-      wickDownColor: '#f6465d',
+      upColor: '#2ebdcf',
+      downColor: '#f0466e',
+      borderUpColor: '#2ebdcf',
+      borderDownColor: '#f0466e',
+      wickUpColor: '#2ebdcf',
+      wickDownColor: '#f0466e',
     });
 
     const volumeSeries = chart.addSeries(HistogramSeries, {
@@ -302,7 +323,7 @@ export const CandlestickChart: React.FC = () => {
       bollMidRef.current = null;
       bollLowRef.current = null;
     };
-  }, []);
+  }, [mobile]);
 
   // Sync chart canvas colors with Light / Dark theme
   useEffect(() => {
@@ -313,7 +334,7 @@ export const CandlestickChart: React.FC = () => {
       layout: {
         background: {
           type: ColorType.Solid,
-          color: isLight ? '#ffffff' : '#121316',
+          color: isLight ? '#ffffff' : mobile ? '#0a0a0b' : '#101011',
         },
         textColor: isLight ? '#6b7280' : '#848e9c',
       },
@@ -338,7 +359,7 @@ export const CandlestickChart: React.FC = () => {
         borderColor: isLight ? '#e5e7eb' : '#262930',
       },
     });
-  }, [theme]);
+  }, [theme, mobile]);
 
   // Update candles & price format when candles change
   useEffect(() => {
@@ -382,11 +403,18 @@ export const CandlestickChart: React.FC = () => {
           value: c.volume,
           color:
             c.close >= c.open
-              ? 'rgba(0, 192, 135, 0.25)'
-              : 'rgba(246, 70, 93, 0.25)',
+              ? 'rgba(46, 189, 207, 0.25)'
+              : 'rgba(240, 70, 110, 0.25)',
         }))
       );
-      chart.timeScale().fitContent();
+      if (mobile && sortedCandles.length > 45) {
+        chart.timeScale().setVisibleLogicalRange({
+          from: sortedCandles.length - 45,
+          to: sortedCandles.length + 2,
+        });
+      } else {
+        chart.timeScale().fitContent();
+      }
       lastSymbolTfRef.current = symbolTfKey;
       lastFirstTimeRef.current = firstTime;
       lastLatestTimeRef.current = latest.time;
@@ -405,8 +433,8 @@ export const CandlestickChart: React.FC = () => {
           value: latest.volume,
           color:
             latest.close >= latest.open
-              ? 'rgba(0, 192, 135, 0.25)'
-              : 'rgba(246, 70, 93, 0.25)',
+              ? 'rgba(46, 189, 207, 0.25)'
+              : 'rgba(240, 70, 110, 0.25)',
         });
         lastLatestTimeRef.current = latest.time;
         lastLenRef.current = sortedCandles.length;
@@ -424,7 +452,7 @@ export const CandlestickChart: React.FC = () => {
         lastLenRef.current = sortedCandles.length;
       }
     }
-  }, [sortedCandles, market?.priceDecimals, selectedSymbol, timeframe]);
+  }, [sortedCandles, market?.priceDecimals, selectedSymbol, timeframe, mobile]);
 
   // Update Technical Indicators (MA, EMA, BOLL)
   useEffect(() => {
@@ -476,7 +504,7 @@ export const CandlestickChart: React.FC = () => {
     activePos.forEach((pos) => {
       const entryLine = cSeries.createPriceLine({
         price: pos.entryPrice,
-        color: pos.side === 'long' ? '#00c087' : '#f6465d',
+        color: pos.side === 'long' ? '#2ebdcf' : '#f0466e',
         lineWidth: 1,
         lineStyle: LineStyle.Solid,
         axisLabelVisible: true,
@@ -496,7 +524,7 @@ export const CandlestickChart: React.FC = () => {
         priceLinesRef.current.push(
           cSeries.createPriceLine({
             price: pos.takeProfit,
-            color: '#00c087',
+            color: '#2ebdcf',
             lineWidth: 1,
             lineStyle: LineStyle.Dotted,
             axisLabelVisible: true,
@@ -508,7 +536,7 @@ export const CandlestickChart: React.FC = () => {
         priceLinesRef.current.push(
           cSeries.createPriceLine({
             price: pos.stopLoss,
-            color: '#f6465d',
+            color: '#f0466e',
             lineWidth: 1,
             lineStyle: LineStyle.Dotted,
             axisLabelVisible: true,
@@ -546,8 +574,8 @@ export const CandlestickChart: React.FC = () => {
       return sortedCandles[lo].time as UTCTimestamp;
     };
 
-    const BUY = '#00c087';
-    const SELL = '#f6465d';
+    const BUY = '#2ebdcf';
+    const SELL = '#f0466e';
     const buy = (time: UTCTimestamp, text: string, id: string): SeriesMarker<Time> => ({
       time, position: 'belowBar', shape: 'arrowUp', color: BUY, text, id,
     });
@@ -597,6 +625,23 @@ export const CandlestickChart: React.FC = () => {
     plugin.setMarkers(markers);
   }, [positionHistory, positions, selectedSymbol, sortedCandles, timeframe, showTradeMarkers]);
 
+  useEffect(() => {
+    if (!mobile) return;
+    const id = setInterval(() => setClock(utcClock()), 1000);
+    return () => clearInterval(id);
+  }, [mobile]);
+
+  useEffect(() => {
+    chartRef.current?.priceScale('right').applyOptions({
+      mode:
+        scaleMode === 'log'
+          ? PriceScaleMode.Logarithmic
+          : scaleMode === 'percent'
+          ? PriceScaleMode.Percentage
+          : PriceScaleMode.Normal,
+    });
+  }, [scaleMode]);
+
   const displayCandle =
     hoverCandle ?? sortedCandles[sortedCandles.length - 1];
   const isGreen = displayCandle
@@ -605,8 +650,74 @@ export const CandlestickChart: React.FC = () => {
   const decimals = market?.priceDecimals ?? 2;
 
   return (
-    <div className="bg-[#121316] border border-[#262930] rounded-lg flex flex-col h-full min-h-[420px] overflow-hidden">
+    <div
+      className={
+        mobile
+          ? 'bg-[#0a0a0b] flex flex-col flex-1 min-h-0'
+          : 'bg-[#101011] border border-[#262930] rounded-lg flex flex-col h-full min-h-[420px] overflow-hidden'
+      }
+    >
+      {mobile && (
+        <div className="relative h-10 px-3 flex items-center gap-4 text-[12px] text-[#848e9c] border-b border-[#1f1f22]">
+          <span>{isVi ? 'T.gian' : 'Time'}</span>
+          <button
+            onClick={() => setMobileMenu(mobileMenu === 'tf' ? null : 'tf')}
+            className="flex items-center gap-0.5 text-white font-medium cursor-pointer"
+          >
+            {isVi ? TF_LABEL_VI[timeframe] : timeframe}
+            <ChevronDown className="w-3 h-3 text-[#848e9c]" />
+          </button>
+          <button
+            onClick={() => setMobileMenu(mobileMenu === 'ind' ? null : 'ind')}
+            className="flex items-center gap-1 hover:text-white cursor-pointer"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            {isVi ? 'Chỉ báo' : 'Indicators'}
+          </button>
+          <button
+            onClick={() => setShowTradeMarkers((v) => !v)}
+            className={`ml-auto cursor-pointer ${showTradeMarkers ? 'text-white' : ''}`}
+          >
+            {isVi ? 'Điểm lệnh' : 'Trades'} {showTradeMarkers ? (isVi ? 'bật' : 'on') : isVi ? 'tắt' : 'off'}
+          </button>
+          {mobileMenu && (
+            <>
+              <div className="fixed inset-0 z-30" onClick={() => setMobileMenu(null)} />
+              <div className="absolute left-3 right-3 top-full mt-1 z-40 bg-[#1f1f22] border border-[#2b2b2f] rounded-lg p-2 grid grid-cols-3 gap-1.5 shadow-xl">
+                {mobileMenu === 'tf'
+                  ? TIMEFRAMES.map((tf) => (
+                      <button
+                        key={tf}
+                        onClick={() => {
+                          setTimeframe(tf);
+                          setMobileMenu(null);
+                        }}
+                        className={`py-1.5 rounded text-xs cursor-pointer ${
+                          timeframe === tf ? 'bg-[#3a3a3f] text-white font-semibold' : 'text-[#d1d4dc] bg-[#2a2a2e]'
+                        }`}
+                      >
+                        {isVi ? TF_LABEL_VI[tf] : tf}
+                      </button>
+                    ))
+                  : (['MA', 'EMA', 'BOLL'] as IndicatorKey[]).map((ind) => (
+                      <button
+                        key={ind}
+                        onClick={() => toggleIndicator(ind)}
+                        className={`py-1.5 rounded text-xs cursor-pointer ${
+                          activeIndicators[ind] ? 'bg-[#3a3a3f] text-white font-semibold' : 'text-[#d1d4dc] bg-[#2a2a2e]'
+                        }`}
+                      >
+                        {ind}
+                      </button>
+                    ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
       {/* Chart Toolbar */}
+      {!mobile && (<>
       <div className="px-3 py-2 border-b border-[#262930] flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1">
           <span className="text-[11px] text-[#848e9c] mr-1">{t('timeframeLabel')}</span>
@@ -617,7 +728,7 @@ export const CandlestickChart: React.FC = () => {
               className={`px-2 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
                 timeframe === tf
                   ? 'bg-[#262930] text-white'
-                  : 'text-[#848e9c] hover:text-white hover:bg-[#181a1f]'
+                  : 'text-[#848e9c] hover:text-white hover:bg-[#19191b]'
               }`}
             >
               {tf}
@@ -633,8 +744,8 @@ export const CandlestickChart: React.FC = () => {
               onClick={() => toggleIndicator(ind)}
               className={`px-2 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
                 activeIndicators[ind]
-                  ? 'bg-[#00c087]/15 text-[#00c087] border border-[#00c087]/30'
-                  : 'text-[#848e9c] hover:text-white hover:bg-[#181a1f]'
+                  ? 'bg-[#2ebdcf]/15 text-[#2ebdcf] border border-[#2ebdcf]/30'
+                  : 'text-[#848e9c] hover:text-white hover:bg-[#19191b]'
               }`}
             >
               {ind}
@@ -648,8 +759,8 @@ export const CandlestickChart: React.FC = () => {
             title="Hiện điểm Buy/Sell của lệnh cũ và vị thế đang mở"
             className={`px-2 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
               showTradeMarkers
-                ? 'bg-[#00c087]/15 text-[#00c087] border border-[#00c087]/30'
-                : 'text-[#848e9c] hover:text-white hover:bg-[#181a1f]'
+                ? 'bg-[#2ebdcf]/15 text-[#2ebdcf] border border-[#2ebdcf]/30'
+                : 'text-[#848e9c] hover:text-white hover:bg-[#19191b]'
             }`}
           >
             Lệnh
@@ -661,25 +772,25 @@ export const CandlestickChart: React.FC = () => {
           <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono-num">
             <span className="text-[#848e9c]">
               O:{' '}
-              <span className={isGreen ? 'text-[#00c087]' : 'text-[#f6465d]'}>
+              <span className={isGreen ? 'text-[#2ebdcf]' : 'text-[#f0466e]'}>
                 {formatPrice(displayCandle.open, decimals)}
               </span>
             </span>
             <span className="text-[#848e9c]">
               H:{' '}
-              <span className={isGreen ? 'text-[#00c087]' : 'text-[#f6465d]'}>
+              <span className={isGreen ? 'text-[#2ebdcf]' : 'text-[#f0466e]'}>
                 {formatPrice(displayCandle.high, decimals)}
               </span>
             </span>
             <span className="text-[#848e9c]">
               L:{' '}
-              <span className={isGreen ? 'text-[#00c087]' : 'text-[#f6465d]'}>
+              <span className={isGreen ? 'text-[#2ebdcf]' : 'text-[#f0466e]'}>
                 {formatPrice(displayCandle.low, decimals)}
               </span>
             </span>
             <span className="text-[#848e9c]">
               C:{' '}
-              <span className={isGreen ? 'text-[#00c087]' : 'text-[#f6465d]'}>
+              <span className={isGreen ? 'text-[#2ebdcf]' : 'text-[#f0466e]'}>
                 {formatPrice(displayCandle.close, decimals)}
               </span>
             </span>
@@ -692,7 +803,7 @@ export const CandlestickChart: React.FC = () => {
 
       {/* Indicator Legend Strip */}
       {(activeIndicators.MA || activeIndicators.EMA || activeIndicators.BOLL) && (
-        <div className="px-3 py-1 border-b border-[#262930]/60 bg-[#121316] flex flex-wrap items-center gap-3 text-[10px] font-mono-num">
+        <div className="px-3 py-1 border-b border-[#262930]/60 bg-[#101011] flex flex-wrap items-center gap-3 text-[10px] font-mono-num">
           {activeIndicators.MA && (
             <>
               <span className="text-[#f59e0b]">● MA(7)</span>
@@ -714,8 +825,74 @@ export const CandlestickChart: React.FC = () => {
         </div>
       )}
 
+      </>)}
+
       {/* TradingView Lightweight-Charts Canvas */}
-      <div ref={containerRef} className="flex-1 w-full min-h-[360px]" />
+      <div className={`relative flex-1 w-full ${mobile ? 'min-h-0' : 'min-h-[360px]'}`}>
+        <div ref={containerRef} className="absolute inset-0" />
+        {mobile && displayCandle && (
+          <div className="absolute left-2 top-1.5 z-10 pointer-events-none text-[11px] leading-[16px] font-mono-num">
+            <div className="text-[13px] text-[#9a9a9f] font-sans">
+              {displaySymbol(selectedSymbol)} {isVi ? 'vĩnh cửu giá gần nhất' : 'perpetual last price'} · {timeframe.toLowerCase()}
+            </div>
+            <div className="flex gap-1.5">
+              {(
+                [
+                  ['O', displayCandle.open],
+                  ['H', displayCandle.high],
+                  ['L', displayCandle.low],
+                  ['C', displayCandle.close],
+                ] as const
+              ).map(([k, v]) => (
+                <span key={k} className="text-[#9a9a9f]">
+                  {k}
+                  <span className={isGreen ? 'text-[#2ebdcf]' : 'text-[#f0466e]'}>{formatPrice(v, decimals)}</span>
+                </span>
+              ))}
+            </div>
+            <div className="flex gap-2 text-[10px]">
+              {activeIndicators.MA && (
+                <>
+                  <span className="text-[#f59e0b]">MA(7)</span>
+                  <span className="text-[#a855f7]">MA(25)</span>
+                </>
+              )}
+              {activeIndicators.EMA && (
+                <>
+                  <span className="text-[#38bdf8]">EMA(12)</span>
+                  <span className="text-[#ec4899]">EMA(26)</span>
+                </>
+              )}
+              {activeIndicators.BOLL && <span className="text-[#22d3ee]">BOLL(20,2)</span>}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {mobile && (
+        <div className="h-9 px-3 flex items-center justify-end gap-3 border-t border-[#1f1f22] text-[13px]">
+          <span className="font-mono-num text-white">{clock} UTC</span>
+          <span className="w-px h-4 bg-[#2b2b2f]" />
+          <button
+            onClick={() => setScaleMode(scaleMode === 'percent' ? 'normal' : 'percent')}
+            className={`cursor-pointer ${scaleMode === 'percent' ? 'text-[#2ebdcf]' : 'text-white'}`}
+          >
+            %
+          </button>
+          <button
+            onClick={() => setScaleMode(scaleMode === 'log' ? 'normal' : 'log')}
+            className={`cursor-pointer ${scaleMode === 'log' ? 'text-[#2ebdcf]' : 'text-white'}`}
+          >
+            log
+          </button>
+          <button
+            onClick={() => chartRef.current?.priceScale('right').applyOptions({ autoScale: true })}
+            className="text-[#2ebdcf] cursor-pointer"
+          >
+            {isVi ? 'tự động' : 'auto'}
+          </button>
+        </div>
+      )}
     </div>
   );
 };

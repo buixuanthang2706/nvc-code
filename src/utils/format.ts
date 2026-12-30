@@ -74,3 +74,13 @@ export function calcUnrealizedPnl(
   }
   return (entryPrice - markPrice) * size;
 }
+
+/** "BTC-USDT-SWAP" -> "BTCUSDT" for display; the raw instId is still used for API calls. */
+export function displaySymbol(instId: string): string {
+  return instId.replace(/-SWAP$/, '').replace(/-/g, '');
+}
+
+/** 24h change in percent from open24h. */
+export function marketChangePct(m: { lastPrice: number; open24h: number }): number {
+  return m.open24h > 0 ? ((m.lastPrice - m.open24h) / m.open24h) * 100 : 0;
+}
