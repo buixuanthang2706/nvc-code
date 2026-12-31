@@ -157,6 +157,7 @@ interface TradingContextValue {
   placeOrder: (params: PlaceOrderParams) => boolean;
   closePosition: (positionId: string, percent?: number, reason?: CloseReason) => void;
   closeAllPositions: () => void;
+  reversePosition: (positionId: string) => void;
   updateTpSl: (positionId: string, tp?: number, sl?: number) => void;
   cancelOrder: (orderId: string) => void;
   depositDemo: (amount: number) => void;
@@ -285,6 +286,8 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({
       const now = Date.now();
 
       setBalance((prev) => Number((prev + netReturn).toFixed(4)));
+      // Keep the ref in sync so an order placed right after (e.g. reverse) sees the freed margin.
+      balanceRef.current = Number((balanceRef.current + netReturn).toFixed(4));
 
       if (ratio >= 0.999) {
         setPositions((prev) => prev.filter((p) => p.id !== pos.id));
@@ -296,6 +299,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({
                   ...p,
                   size: Number((p.size - closeSize).toFixed(6)),
                   margin: Number((p.margin - releasedMargin).toFixed(4)),
+                  realizedPnl: Number(((p.realizedPnl ?? 0) + rawPnl - fee).toFixed(4)),
                 }
               : p
           )
@@ -409,6 +413,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({
             liquidationPrice: liq,
             takeProfit: takeProfit ?? ex.takeProfit,
             stopLoss: stopLoss ?? ex.stopLoss,
+            realizedPnl: Number(((ex.realizedPnl ?? 0) - fee).toFixed(4)),
           };
           return prev.map((p, idx) => (idx === existingIdx ? updated : p));
         }
@@ -430,6 +435,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({
           takeProfit,
           stopLoss,
           openedAt: now,
+          realizedPnl: Number((-fee).toFixed(4)),
         };
         return [newPos, ...prev];
       });
@@ -1041,6 +1047,24 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({
     [executeClosePosition]
   );
 
+  /** Close at market and open the same size on the opposite side. */
+  const reversePosition = useCallback(
+    (positionId: string) => {
+      const pos = positionsRef.current.find((p) => p.id === positionId);
+      if (!pos || !marketsRef.current[pos.symbol]) return;
+      closePosition(pos.id, 100);
+      placeOrder({
+        symbol: pos.symbol,
+        side: pos.side === 'long' ? 'short' : 'long',
+        orderType: 'market',
+        marginMode: pos.marginMode,
+        leverage: pos.leverage,
+        size: pos.size,
+      });
+    },
+    [closePosition, placeOrder]
+  );
+
   const closeAllPositions = useCallback(() => {
     const all = [...positionsRef.current];
     all.forEach((pos) => {
@@ -1287,6 +1311,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({
         placeOrder,
         closePosition,
         closeAllPositions,
+        reversePosition,
         updateTpSl,
         cancelOrder,
         depositDemo,

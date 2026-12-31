@@ -63,6 +63,8 @@ export interface Position {
   takeProfit?: number;
   stopLoss?: number;
   openedAt: number;
+  /** Fees paid + PnL from partial closes since the position was opened. */
+  realizedPnl?: number;
 }
 
 export interface OpenOrder {

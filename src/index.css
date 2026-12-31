@@ -30,8 +30,9 @@ body {
 }
 
 .font-mono-num {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: inherit;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
 
 .tabular-nums {
@@ -183,3 +184,63 @@ input[type='range'].okx-slider::-webkit-slider-thumb:hover {
 
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* ---- Light theme: surfaces added with the exchange-style layout ---- */
+[data-theme="light"] .bg-\[\#0c0c0d\],
+[data-theme="light"] .bg-\[\#1a1b1f\] {
+  background-color: #ffffff !important;
+}
+[data-theme="light"] .bg-\[\#1f1f22\],
+[data-theme="light"] .bg-\[\#25282e\],
+[data-theme="light"] .hover\:bg-\[\#25282e\]:hover,
+[data-theme="light"] .bg-\[\#2a2a2e\],
+[data-theme="light"] .bg-\[\#2b303a\],
+[data-theme="light"] .hover\:bg-\[\#2b303a\]:hover,
+[data-theme="light"] .bg-\[\#2b2b2f\],
+[data-theme="light"] .active\:bg-\[\#2e2e32\]:active {
+  background-color: #eef0f3 !important;
+}
+[data-theme="light"] .bg-\[\#303034\],
+[data-theme="light"] .bg-\[\#3a3a3f\],
+[data-theme="light"] .bg-\[\#2b2f36\] {
+  background-color: #ffffff !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+[data-theme="light"] .bg-\[\#3a3d44\] {
+  background-color: #d1d5db !important;
+}
+[data-theme="light"] .bg-\[\#2b2e34\] {
+  background-color: #e5e7eb !important;
+}
+[data-theme="light"] .bg-\[\#5e6673\] {
+  background-color: #c4c8cf !important;
+}
+[data-theme="light"] .border-\[\#1f1f22\],
+[data-theme="light"] .border-\[\#2b2b2f\],
+[data-theme="light"] .border-\[\#26282d\],
+[data-theme="light"] .border-\[\#26262a\],
+[data-theme="light"] .border-\[\#1a1a1d\],
+[data-theme="light"] .border-\[\#3a3a3f\] {
+  border-color: #e5e7eb !important;
+}
+/* Section gap between the order form and the positions panel */
+[data-theme="light"] .border-\[\#0a0a0b\] {
+  border-color: #f3f4f6 !important;
+}
+[data-theme="light"] .text-\[\#9a9a9f\] {
+  color: #6b7280 !important;
+}
+/* Coloured buttons keep white text */
+[data-theme="light"] .bg-\[\#2ebdcf\].text-white,
+[data-theme="light"] .bg-\[\#f0466e\].text-white {
+  color: #ffffff !important;
+}
+/* White accents (slider, tab underline) turn dark on a light page */
+[data-theme="light"] .bg-white:not(.text-black) {
+  background-color: #111827 !important;
+}
+[data-theme="light"] .from-\[\#101011\] {
+  --tw-gradient-from: #ffffff !important;
+}
+.history-doc-icon { --icon-cut: #101011; }
+[data-theme="light"] .history-doc-icon { --icon-cut: #ffffff; }
