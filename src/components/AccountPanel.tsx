@@ -2,66 +2,83 @@ import React from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useTrading } from '../context/TradingContext';
-import { formatUsdt } from '../utils/format';
+import { fmtNum, formatUsdt, MAINT_MARGIN_RATE } from '../utils/format';
 
-/** Maintenance margin rate used by the simulator (see calcLiquidationPrice). */
-const MMR = 0.005;
+/** Small semicircle gauge, coloured by margin ratio. */
+const Gauge: React.FC<{ pct: number }> = ({ pct }) => {
+  const color = pct < 50 ? '#0ecb81' : pct < 80 ? '#f0b90b' : '#f6465d';
+  const angle = Math.min(100, Math.max(0.5, pct)) / 100;
+  // Arc from the left end (2,9) along a radius-6 circle centred at (8,9).
+  const x = 8 - 6 * Math.cos(Math.PI * angle);
+  const y = 9 - 6 * Math.sin(Math.PI * angle);
+  return (
+    <svg viewBox="0 0 16 11" className="w-4 h-3" aria-hidden="true">
+      <path d="M2 9a6 6 0 0 1 12 0" fill="none" stroke="#474d57" strokeWidth="2" strokeLinecap="round" />
+      <path
+        d={`M2 9A6 6 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)}`}
+        fill="none"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+};
 
-export const AccountPanel: React.FC = () => {
-  const { balance, equity, totalUnrealizedPnl, totalMarginUsed, positions, markets, depositDemo } =
-    useTrading();
-  const { user } = useAuth();
+/** Account margin summary (Binance formulas): ratio = maintenance margin / margin balance. */
+export const AccountPanel: React.FC<{ onOpenAssets?: () => void }> = ({ onOpenAssets }) => {
+  const { equity, positions, markets, depositDemo } = useTrading();
+  const { user, openAuthModal } = useAuth();
   const { lang } = useLanguage();
   const isVi = lang === 'vi';
 
   const maintMargin = positions.reduce((s, p) => {
     const mark = markets[p.symbol]?.markPrice ?? p.entryPrice;
-    return s + p.size * mark * MMR;
+    return s + p.size * mark * MAINT_MARGIN_RATE;
   }, 0);
-  const marginRatio = equity > 0 ? (maintMargin / equity) * 100 : 0;
-  const ratioColor = marginRatio < 50 ? 'text-[#2ebdcf]' : marginRatio < 80 ? 'text-amber-400' : 'text-[#f0466e]';
+  const marginBalance = user ? equity : 0;
+  const marginRatio = marginBalance > 0 ? (maintMargin / marginBalance) * 100 : 0;
+  const ratioColor = marginRatio < 50 ? 'text-[#0ecb81]' : marginRatio < 80 ? 'text-[#f0b90b]' : 'text-[#f6465d]';
 
   const row = (label: string, value: React.ReactNode) => (
-    <div className="flex justify-between text-[11px]">
-      <span className="text-[#848e9c]">{label}</span>
-      <span className="font-mono-num text-white">{value}</span>
+    <div className="flex justify-between items-center text-[12px]">
+      <span className="text-[#848e9c] underline decoration-dotted decoration-[#474d57] underline-offset-2">{label}</span>
+      <span className="tabular-nums text-[#eaecef]">{value}</span>
     </div>
   );
 
   return (
-    <div className="bg-[#101011] border-t border-[#262930] p-3.5 flex flex-col gap-3">
-      <div className="text-sm font-semibold text-white">{isVi ? 'Tài khoản' : 'Account'}</div>
-
-      <div className="flex flex-col gap-1.5">
-        <div className="text-xs font-semibold text-white">{isVi ? 'Ký quỹ' : 'Margin'}</div>
-        {row(
-          isVi ? 'Tỉ lệ ký quỹ duy trì (MMR)' : 'Maint. margin ratio',
-          <span className={ratioColor}>{user ? `${marginRatio.toFixed(2)}%` : '--'}</span>
-        )}
-        {row(isVi ? 'Ký quỹ duy trì' : 'Maint. margin', user ? `${formatUsdt(maintMargin)} USDT` : '--')}
-        {row(isVi ? 'Ký quỹ đang dùng' : 'Margin in use', user ? `${formatUsdt(totalMarginUsed)} USDT` : '--')}
-      </div>
-
-      <div className="flex flex-col gap-1.5 pt-2 border-t border-[#262930]">
-        <div className="text-xs font-semibold text-white">{isVi ? 'Tài sản USDT' : 'USDT assets'}</div>
-        {row(isVi ? 'Số dư khả dụng' : 'Available', user ? formatUsdt(balance) : '--')}
-        {row(isVi ? 'Vốn chủ sở hữu' : 'Equity', user ? formatUsdt(equity) : '--')}
-        {row(
-          isVi ? 'PnL chưa thực hiện' : 'Unrealized PnL',
-          <span className={totalUnrealizedPnl >= 0 ? 'text-[#2ebdcf]' : 'text-[#f0466e]'}>
-            {user ? formatUsdt(totalUnrealizedPnl, true) : '--'}
-          </span>
-        )}
-      </div>
-
-      {user && (
-        <button
-          onClick={() => depositDemo(10000)}
-          className="py-2 rounded-md bg-[#232326] hover:bg-[#2b303a] text-xs font-semibold text-white cursor-pointer"
-        >
-          {isVi ? 'Nạp tiền demo +10,000 USDT' : 'Demo deposit +10,000 USDT'}
-        </button>
+    <div className="p-3.5 flex flex-col gap-2.5">
+      <div className="text-[14px] font-semibold text-[#eaecef]">{isVi ? 'Tỉ số margin' : 'Margin Ratio'}</div>
+      {row(
+        isVi ? 'Tỉ số margin' : 'Margin Ratio',
+        <span className={`flex items-center gap-1.5 ${ratioColor}`}>
+          <Gauge pct={marginRatio} />
+          {fmtNum(marginRatio, 2)}%
+        </span>
       )}
+      {row(isVi ? 'Margin duy trì' : 'Maintenance Margin', `${formatUsdt(user ? maintMargin : 0)} USDT`)}
+      {row(isVi ? 'Số dư margin' : 'Margin Balance', `${formatUsdt(marginBalance)} USDT`)}
+      <button
+        className="h-8 rounded-md bg-[#2b3139] hover:bg-[#474d57] text-[12px] font-medium text-[#eaecef] cursor-default"
+        title={isVi ? 'Chế độ tài sản (giả lập chỉ hỗ trợ USDT)' : 'Asset mode (simulator supports USDT only)'}
+      >
+        {isVi ? 'Chế độ một tài sản' : 'Single-Asset Mode'}
+      </button>
+      <div className="grid grid-cols-2 gap-1.5">
+        <button
+          onClick={() => (user ? depositDemo(10000) : openAuthModal('login'))}
+          className="h-7 rounded-md bg-[#2b3139] hover:bg-[#474d57] text-[12px] text-[#eaecef] cursor-pointer"
+        >
+          {isVi ? 'Nạp demo' : 'Demo deposit'}
+        </button>
+        <button
+          onClick={onOpenAssets}
+          className="h-7 rounded-md bg-[#2b3139] hover:bg-[#474d57] text-[12px] text-[#eaecef] cursor-pointer"
+        >
+          {isVi ? 'Tài sản' : 'Assets'}
+        </button>
+      </div>
     </div>
   );
 };

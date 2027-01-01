@@ -5,7 +5,6 @@ import { AccountPanel } from './components/AccountPanel';
 import { NoticeBar } from './components/NoticeBar';
 import { StatusFooter } from './components/StatusFooter';
 import { MobileChartView } from './components/MobileChartView';
-import { TickerTape } from './components/TickerTape';
 import { MarketTickerBar, type MobileTradeView } from './components/MarketTickerBar';
 import { type ActivePage, Navbar } from './components/Navbar';
 import { OrderBookPanel } from './components/OrderBookPanel';
@@ -46,16 +45,17 @@ const MainShell: React.FC = () => {
   const isVi = lang === 'vi';
 
   return (
-    <div className="min-h-screen bg-[#0a0a0b] text-white flex flex-col pb-14 lg:pb-0 overflow-x-clip">
+    <div className="min-h-screen bg-[#0b0e11] text-white flex flex-col pb-14 lg:pb-0 overflow-x-clip">
       <Navbar activePage={activePage} onNavigate={setActivePage} />
 
       {activePage === 'trade' && (
         <main className="flex-1 flex flex-col">
           {/* ---------- Mobile ---------- */}
           <div className={`lg:hidden flex flex-col flex-1 ${mobileView === 'chart' ? 'h-[calc(100dvh-44px-56px)]' : ''}`}>
+            {mobileView === 'chart' && <NoticeBar />}
             <MarketTickerBar only="mobile" mobileView={mobileView} onMobileViewChange={setMobileView} />
             {mobileView === 'trade' ? (
-              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,44%)] gap-2.5 px-3 pb-3 bg-[#101011]">
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,43%)] gap-3 px-3 pt-1 pb-3 bg-[#181a20]">
                 <OrderEntryPanel compact />
                 <OrderBookPanel compact />
               </div>
@@ -66,47 +66,54 @@ const MainShell: React.FC = () => {
               <PositionsPanel onOpenHistoryPage={() => setActivePage('history')} />
             )}
             {mobileView === 'chart' && (
-              <div className="shrink-0 px-3 py-3 bg-[#0a0a0b]">
-                <button
-                  onClick={() => {
-                    setMobileView('trade');
-                    window.scrollTo(0, 0);
-                  }}
-                  className="w-full py-3 rounded-lg bg-white text-black font-semibold text-sm cursor-pointer active:opacity-80"
-                >
-                  {isVi ? 'Giao dịch' : 'Trade'}
-                </button>
+              <div className="shrink-0 px-3 py-2.5 grid grid-cols-2 gap-2.5 bg-[#181a20] border-t border-[#2b3139]">
+                {(['long', 'short'] as const).map((side) => (
+                  <button
+                    key={side}
+                    onClick={() => {
+                      setMobileView('trade');
+                      window.scrollTo(0, 0);
+                    }}
+                    className={`h-10 rounded-lg text-white font-semibold text-[14px] cursor-pointer active:opacity-80 ${
+                      side === 'long' ? 'bg-[#0ecb81]' : 'bg-[#f6465d]'
+                    }`}
+                  >
+                    {side === 'long' ? (isVi ? 'Mua/Long' : 'Buy/Long') : isVi ? 'Bán/Short' : 'Sell/Short'}
+                  </button>
+                ))}
               </div>
             )}
           </div>
 
-          {/* ---------- Desktop: main column + full-height trade sidebar ---------- */}
-          <div className="hidden lg:flex flex-1 min-h-0">
-            <div className="flex-1 min-w-0 flex flex-col">
-              <TickerTape />
-              <MarketTickerBar only="desktop" />
-              <NoticeBar />
-              <div className="grid grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px] gap-1 p-1 h-[600px]">
-                <div className="min-w-0 min-h-0">
+          {/* ---------- Desktop: panel grid ---------- */}
+          <div className="hidden lg:flex flex-1 min-h-0 gap-1 p-1 bg-[#0b0e11]">
+            <div className="flex-1 min-w-0 flex flex-col gap-1">
+              <div className="rounded-lg bg-[#181a20]">
+                <MarketTickerBar only="desktop" />
+              </div>
+              <div className="rounded-lg overflow-hidden">
+                <NoticeBar />
+              </div>
+              <div className="grid grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_320px] gap-1 h-[580px]">
+                <div className="min-w-0 min-h-0 rounded-lg overflow-hidden">
                   <CandlestickChart />
                 </div>
-                <div className="min-w-0 min-h-0">
+                <div className="min-w-0 min-h-0 rounded-lg overflow-hidden">
                   <OrderBookPanel />
                 </div>
               </div>
-              <div className="flex-1 flex flex-col [&>div]:flex-1">
+              <div className="flex-1 min-h-[280px] rounded-lg overflow-hidden bg-[#181a20] flex flex-col [&>div]:flex-1">
                 <PositionsPanel onOpenHistoryPage={() => setActivePage('history')} />
               </div>
             </div>
 
-            <aside className="w-[320px] xl:w-[340px] shrink-0 border-l border-[#262930] bg-[#101011] flex flex-col">
-              <div className="h-11 px-3.5 flex items-end gap-4 border-b border-[#262930]">
-                <span className="pb-2 text-sm font-semibold text-white border-b-2 border-white">
-                  {isVi ? 'Giao dịch' : 'Trade'}
-                </span>
+            <aside className="w-[300px] xl:w-[320px] shrink-0 flex flex-col gap-1">
+              <div className="rounded-lg bg-[#181a20] flex-1">
+                <OrderEntryPanel />
               </div>
-              <OrderEntryPanel />
-              <AccountPanel />
+              <div className="rounded-lg bg-[#181a20]">
+                <AccountPanel onOpenAssets={() => setActivePage('assets')} />
+              </div>
             </aside>
           </div>
         </main>

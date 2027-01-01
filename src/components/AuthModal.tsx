@@ -37,7 +37,7 @@ export const AuthModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
-      <div className="bg-[#19191b] border border-[#2b303a] rounded-xl w-full max-w-md p-6 shadow-2xl relative">
+      <div className="bg-[#1e2329] border border-[#2b303a] rounded-xl w-full max-w-md p-6 shadow-2xl relative">
         <button
           onClick={closeAuthModal}
           className="absolute right-4 top-4 text-[#848e9c] hover:text-white cursor-pointer"
@@ -47,7 +47,7 @@ export const AuthModal: React.FC = () => {
 
         {/* NVC Brand Header */}
         <div className="flex items-center gap-2 mb-5">
-          <div className="w-6 h-6 rounded-md bg-gradient-to-br from-[#2ebdcf] to-[#0a84ff] flex items-center justify-center text-[10px] font-black text-black">
+          <div className="w-6 h-6 rounded-md bg-gradient-to-br from-[#0ecb81] to-[#0a84ff] flex items-center justify-center text-[10px] font-black text-black">
             N
           </div>
           <span className="text-lg font-bold text-white">
@@ -62,7 +62,7 @@ export const AuthModal: React.FC = () => {
         </div>
 
         {/* Mode Tabs */}
-        <div className="flex gap-4 border-b border-[#262930] mb-5">
+        <div className="flex gap-4 border-b border-[#2b3139] mb-5">
           <button
             type="button"
             onClick={() => {
@@ -71,7 +71,7 @@ export const AuthModal: React.FC = () => {
             }}
             className={`pb-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
               mode === 'login'
-                ? 'border-[#2ebdcf] text-white'
+                ? 'border-[#0ecb81] text-white'
                 : 'border-transparent text-[#848e9c] hover:text-white'
             }`}
           >
@@ -85,7 +85,7 @@ export const AuthModal: React.FC = () => {
             }}
             className={`pb-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
               mode === 'register'
-                ? 'border-[#2ebdcf] text-white'
+                ? 'border-[#0ecb81] text-white'
                 : 'border-transparent text-[#848e9c] hover:text-white'
             }`}
           >
@@ -99,7 +99,7 @@ export const AuthModal: React.FC = () => {
               <label className="block text-[11px] text-[#848e9c] mb-1">
                 {isVi ? 'Tên hiển thị' : 'Display Name'}
               </label>
-              <div className="flex items-center gap-2 bg-[#101011] border border-[#262930] rounded-lg px-3 py-2.5 focus-within:border-[#848e9c]">
+              <div className="flex items-center gap-2 bg-[#181a20] border border-[#2b3139] rounded-lg px-3 py-2.5 focus-within:border-[#848e9c]">
                 <User className="w-4 h-4 text-[#848e9c]" />
                 <input
                   type="text"
@@ -114,7 +114,7 @@ export const AuthModal: React.FC = () => {
 
           <div>
             <label className="block text-[11px] text-[#848e9c] mb-1">Email</label>
-            <div className="flex items-center gap-2 bg-[#101011] border border-[#262930] rounded-lg px-3 py-2.5 focus-within:border-[#848e9c]">
+            <div className="flex items-center gap-2 bg-[#181a20] border border-[#2b3139] rounded-lg px-3 py-2.5 focus-within:border-[#848e9c]">
               <Mail className="w-4 h-4 text-[#848e9c]" />
               <input
                 type="email"
@@ -131,7 +131,7 @@ export const AuthModal: React.FC = () => {
             <label className="block text-[11px] text-[#848e9c] mb-1">
               {isVi ? 'Mật khẩu' : 'Password'}
             </label>
-            <div className="flex items-center gap-2 bg-[#101011] border border-[#262930] rounded-lg px-3 py-2.5 focus-within:border-[#848e9c]">
+            <div className="flex items-center gap-2 bg-[#181a20] border border-[#2b3139] rounded-lg px-3 py-2.5 focus-within:border-[#848e9c]">
               <Lock className="w-4 h-4 text-[#848e9c]" />
               <input
                 type="password"
@@ -145,14 +145,14 @@ export const AuthModal: React.FC = () => {
           </div>
 
           {error && (
-            <div className="text-[11px] text-[#f0466e] bg-[#f0466e]/10 border border-[#f0466e]/30 rounded-md px-3 py-2">
+            <div className="text-[11px] text-[#f6465d] bg-[#f6465d]/10 border border-[#f6465d]/30 rounded-md px-3 py-2">
               {error}
             </div>
           )}
 
           <button
             type="submit"
-            className="w-full py-2.5 rounded-lg bg-[#2ebdcf] hover:bg-[#46cfe0] text-white font-semibold text-xs transition-colors cursor-pointer mt-1"
+            className="w-full py-2.5 rounded-lg bg-[#0ecb81] hover:bg-[#32d993] text-white font-semibold text-xs transition-colors cursor-pointer mt-1"
           >
             {mode === 'login'
               ? isVi

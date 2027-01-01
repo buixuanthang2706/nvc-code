@@ -9,10 +9,10 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     proxy: {
-      '/okx-api': {
-        target: 'https://www.okx.com',
+      '/binance-fapi': {
+        target: 'https://fapi.binance.com',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/okx-api/, ''),
+        rewrite: (path) => path.replace(/^\/binance-fapi/, ''),
       },
     },
   },

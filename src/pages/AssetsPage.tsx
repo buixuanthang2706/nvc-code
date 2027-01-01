@@ -29,14 +29,14 @@ export const AssetsPage: React.FC = () => {
         <div className="flex items-center gap-2">
           <button
             onClick={() => depositDemo(10000)}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#2ebdcf] hover:bg-[#46cfe0] text-white font-semibold text-xs cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0ecb81] hover:bg-[#32d993] text-white font-semibold text-xs cursor-pointer"
           >
             <PlusCircle className="w-4 h-4" />
             <span>{t('deposit10k')}</span>
           </button>
           <button
             onClick={resetDemoAccount}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#19191b] hover:bg-[#232326] border border-[#262930] text-[#d1d4dc] text-xs font-medium cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#1e2329] hover:bg-[#2b3139] border border-[#2b3139] text-[#eaecef] text-xs font-medium cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>{t('resetAccount')}</span>
@@ -45,9 +45,9 @@ export const AssetsPage: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-[#101011] border border-[#262930] rounded-xl p-5">
+        <div className="bg-[#181a20] border border-[#2b3139] rounded-xl p-5">
           <div className="flex items-center gap-2 text-xs text-[#848e9c] mb-2">
-            <Wallet className="w-4 h-4 text-[#2ebdcf]" />
+            <Wallet className="w-4 h-4 text-[#0ecb81]" />
             <span>{t('totalEquityCard')}</span>
           </div>
           <div className="text-2xl font-bold font-mono-num text-white">
@@ -55,14 +55,14 @@ export const AssetsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-[#101011] border border-[#262930] rounded-xl p-5">
+        <div className="bg-[#181a20] border border-[#2b3139] rounded-xl p-5">
           <div className="text-xs text-[#848e9c] mb-2">{t('availableBalanceCard')}</div>
           <div className="text-2xl font-bold font-mono-num text-white">
             {formatUsdt(balance)} USDT
           </div>
         </div>
 
-        <div className="bg-[#101011] border border-[#262930] rounded-xl p-5">
+        <div className="bg-[#181a20] border border-[#2b3139] rounded-xl p-5">
           <div className="text-xs text-[#848e9c] mb-2">
             {t('usedMarginCard')}
           </div>
@@ -71,7 +71,7 @@ export const AssetsPage: React.FC = () => {
           </div>
           <div
             className={`text-xs font-mono-num mt-1 ${
-              totalUnrealizedPnl >= 0 ? 'text-[#2ebdcf]' : 'text-[#f0466e]'
+              totalUnrealizedPnl >= 0 ? 'text-[#0ecb81]' : 'text-[#f6465d]'
             }`}
           >
             {t('unrealizedPnlLabel')} {formatUsdt(totalUnrealizedPnl, true)} USDT

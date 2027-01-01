@@ -3,7 +3,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useTrading } from '../context/TradingContext';
 import { useFavorites } from '../hooks/useFavorites';
 import type { MarketInfo } from '../types/trading';
-import { displaySymbol, marketChangePct } from '../utils/format';
+import { displaySymbol, marketChangePct, fmtNum } from '../utils/format';
 
 /** Scrolling strip of pairs (favourites, top gainers, hot by volume). Click a pair to trade it. */
 export const TickerTape: React.FC = () => {
@@ -18,8 +18,8 @@ export const TickerTape: React.FC = () => {
     const hot = marketList.slice(0, 10); // marketList is sorted by volume
     return [
       { tag: isVi ? 'Yêu thích' : 'Favorites', cls: 'bg-sky-500/15 text-sky-400', items: fav },
-      { tag: isVi ? 'TĂNG' : 'TOP', cls: 'bg-[#2ebdcf]/15 text-[#2ebdcf]', items: gainers },
-      { tag: 'HOT', cls: 'bg-[#f0466e]/15 text-[#f0466e]', items: hot },
+      { tag: isVi ? 'TĂNG' : 'TOP', cls: 'bg-[#0ecb81]/15 text-[#0ecb81]', items: gainers },
+      { tag: 'HOT', cls: 'bg-[#f6465d]/15 text-[#f6465d]', items: hot },
     ].filter((g) => g.items.length > 0);
   }, [favorites, markets, marketList, isVi]);
 
@@ -36,10 +36,10 @@ export const TickerTape: React.FC = () => {
                 onClick={() => setSelectedSymbol(m.symbol)}
                 className="flex items-center gap-1 text-[11px] whitespace-nowrap cursor-pointer hover:opacity-80"
               >
-                <span className="text-[#d1d4dc]">{displaySymbol(m.symbol)}</span>
-                <span className={`font-mono-num ${pct >= 0 ? 'text-[#2ebdcf]' : 'text-[#f0466e]'}`}>
+                <span className="text-[#eaecef]">{displaySymbol(m.symbol)}</span>
+                <span className={`font-mono-num ${pct >= 0 ? 'text-[#0ecb81]' : 'text-[#f6465d]'}`}>
                   {pct >= 0 ? '+' : ''}
-                  {pct.toFixed(2)}%
+                  {fmtNum(pct, 2)}%
                 </span>
               </button>
             );
@@ -50,7 +50,7 @@ export const TickerTape: React.FC = () => {
   );
 
   return (
-    <div className="ticker-tape h-8 bg-[#101011] border-b border-[#262930] overflow-hidden flex items-center px-3">
+    <div className="ticker-tape h-8 bg-[#181a20] border-b border-[#2b3139] overflow-hidden flex items-center px-3">
       <div className="ticker-track flex">
         {strip('a')}
         {strip('b')}

@@ -64,11 +64,11 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
   return (
     <>
       {/* ---------- Mobile header ---------- */}
-      <header className="lg:hidden h-11 bg-[#101011] px-3 flex items-center justify-between select-none sticky top-0 z-40">
+      <header className="lg:hidden h-11 bg-[#181a20] px-3 flex items-center justify-between select-none sticky top-0 z-40">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             onClick={() => onNavigate('home')}
-            className="w-6 h-6 shrink-0 rounded-md bg-gradient-to-br from-[#2ebdcf] to-[#0a84ff] flex items-center justify-center text-[10px] font-black text-black cursor-pointer"
+            className="w-6 h-6 shrink-0 rounded-md bg-gradient-to-br from-[#0ecb81] to-[#0a84ff] flex items-center justify-center text-[10px] font-black text-black cursor-pointer"
             title="NVC"
           >
             N
@@ -82,24 +82,24 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
         <div className="relative" ref={mobileMenuRef}>
           <button
             onClick={() => setMobileMenuOpen((o) => !o)}
-            className="p-1.5 -mr-1.5 text-[#d1d4dc] hover:text-white cursor-pointer"
+            className="p-1.5 -mr-1.5 text-[#eaecef] hover:text-white cursor-pointer"
             title={isVi ? 'Tùy chọn' : 'Options'}
           >
             <MoreHorizontal className="w-5 h-5" />
           </button>
 
           {mobileMenuOpen && (
-            <div className="absolute right-0 top-full mt-1 w-60 bg-[#19191b] border border-[#2b303a] rounded-lg shadow-2xl z-50 text-xs overflow-hidden">
+            <div className="absolute right-0 top-full mt-1 w-60 bg-[#1e2329] border border-[#2b303a] rounded-lg shadow-2xl z-50 text-xs overflow-hidden">
               {user ? (
-                <div className="px-3 py-2.5 border-b border-[#262930]">
+                <div className="px-3 py-2.5 border-b border-[#2b3139]">
                   <div className="font-semibold text-white truncate">{user.name}</div>
                   <div className="text-[11px] text-[#848e9c] truncate">{user.email}</div>
-                  <div className="text-[11px] font-mono-num text-[#d1d4dc] mt-1">
+                  <div className="text-[11px] font-mono-num text-[#eaecef] mt-1">
                     {formatUsdt(equity)} <span className="text-[#848e9c]">USDT (demo)</span>
                   </div>
                 </div>
               ) : (
-                <div className="p-2.5 grid grid-cols-2 gap-2 border-b border-[#262930]">
+                <div className="p-2.5 grid grid-cols-2 gap-2 border-b border-[#2b3139]">
                   <button
                     onClick={() => {
                       openAuthModal('login');
@@ -127,7 +127,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
                       onNavigate('journal');
                       setMobileMenuOpen(false);
                     }}
-                    className="w-full px-3 py-2 flex items-center gap-2 hover:bg-[#232326] text-[#d1d4dc] cursor-pointer text-left"
+                    className="w-full px-3 py-2 flex items-center gap-2 hover:bg-[#2b3139] text-[#eaecef] cursor-pointer text-left"
                   >
                     <NotebookPen className="w-3.5 h-3.5 text-amber-400" />
                     <span>{isVi ? 'Quản lý nhật ký' : 'Journal manager'}</span>
@@ -135,7 +135,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
                 )}
                 <button
                   onClick={toggleTheme}
-                  className="w-full px-3 py-2 flex items-center gap-2 hover:bg-[#232326] text-[#d1d4dc] cursor-pointer text-left"
+                  className="w-full px-3 py-2 flex items-center gap-2 hover:bg-[#2b3139] text-[#eaecef] cursor-pointer text-left"
                 >
                   {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-sky-600" />}
                   <span>
@@ -144,14 +144,14 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
                 </button>
                 <button
                   onClick={toggleLang}
-                  className="w-full px-3 py-2 flex items-center gap-2 hover:bg-[#232326] text-[#d1d4dc] cursor-pointer text-left"
+                  className="w-full px-3 py-2 flex items-center gap-2 hover:bg-[#2b3139] text-[#eaecef] cursor-pointer text-left"
                 >
-                  <Globe className="w-3.5 h-3.5 text-[#2ebdcf]" />
+                  <Globe className="w-3.5 h-3.5 text-[#0ecb81]" />
                   <span>{isVi ? 'Ngôn ngữ: Tiếng Việt' : 'Language: English'}</span>
                 </button>
                 <div className="px-3 py-2 flex items-center gap-2 text-[11px] text-[#848e9c]">
-                  <span className={`w-2 h-2 rounded-full ${isLiveOkx ? 'bg-[#2ebdcf]' : 'bg-amber-400'}`} />
-                  {isLiveOkx ? `${isVi ? 'Dữ liệu' : 'Data'}: OKX (${marketList.length})` : 'Demo Sim'}
+                  <span className={`w-2 h-2 rounded-full ${isLiveOkx ? 'bg-[#0ecb81]' : 'bg-amber-400'}`} />
+                  {isLiveOkx ? `${isVi ? 'Dữ liệu' : 'Data'}: Binance (${marketList.length})` : 'Demo Sim'}
                 </div>
                 {user && (
                   <button
@@ -159,7 +159,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
                       logout();
                       setMobileMenuOpen(false);
                     }}
-                    className="w-full px-3 py-2 flex items-center gap-2 hover:bg-[#f0466e]/15 text-[#f0466e] cursor-pointer text-left border-t border-[#262930]"
+                    className="w-full px-3 py-2 flex items-center gap-2 hover:bg-[#f6465d]/15 text-[#f6465d] cursor-pointer text-left border-t border-[#2b3139]"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>{isVi ? 'Đăng xuất' : 'Log out'}</span>
@@ -172,21 +172,21 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
       </header>
 
       {/* ---------- Desktop header ---------- */}
-      <header className="hidden lg:flex h-13 bg-[#101011] border-b border-[#262930] px-4 items-center justify-between select-none sticky top-0 z-40">
+      <header className="hidden lg:flex h-13 bg-[#181a20] border-b border-[#2b3139] px-4 items-center justify-between select-none sticky top-0 z-40">
         {/* Left: NVC Brand + Desktop Nav */}
         <div className="flex items-center gap-4 lg:gap-6">
           <button
             onClick={() => onNavigate('home')}
             className="flex items-center gap-2 cursor-pointer group"
           >
-            <div className="w-6 h-6 rounded-md bg-gradient-to-br from-[#2ebdcf] to-[#0a84ff] flex items-center justify-center text-[10px] font-black text-black">
+            <div className="w-6 h-6 rounded-md bg-gradient-to-br from-[#0ecb81] to-[#0a84ff] flex items-center justify-center text-[10px] font-black text-black">
               N
             </div>
             <div className="flex items-baseline gap-1.5">
               <span className="text-[16px] sm:text-[17px] font-bold tracking-tight text-white">
                 NVC
               </span>
-              <span className="hidden sm:inline text-[10px] sm:text-[11px] font-medium px-1.5 py-0.5 rounded bg-[#232326] text-[#2ebdcf] border border-[#2b303a]">
+              <span className="hidden sm:inline text-[10px] sm:text-[11px] font-medium px-1.5 py-0.5 rounded bg-[#2b3139] text-[#0ecb81] border border-[#2b303a]">
                 Futures
               </span>
               <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-400 border border-amber-400/30">
@@ -201,8 +201,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
               onClick={() => onNavigate('trade')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[13px] font-medium transition-colors cursor-pointer ${
                 activePage === 'trade'
-                  ? 'bg-[#232326] text-white'
-                  : 'text-[#848e9c] hover:text-white hover:bg-[#19191b]'
+                  ? 'bg-[#2b3139] text-white'
+                  : 'text-[#848e9c] hover:text-white hover:bg-[#1e2329]'
               }`}
             >
               <Activity className="w-3.5 h-3.5" />
@@ -213,8 +213,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
               onClick={() => onNavigate('markets')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[13px] font-medium transition-colors cursor-pointer ${
                 activePage === 'markets'
-                  ? 'bg-[#232326] text-white'
-                  : 'text-[#848e9c] hover:text-white hover:bg-[#19191b]'
+                  ? 'bg-[#2b3139] text-white'
+                  : 'text-[#848e9c] hover:text-white hover:bg-[#1e2329]'
               }`}
             >
               <BarChart3 className="w-3.5 h-3.5" />
@@ -225,8 +225,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
               onClick={() => onNavigate('history')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[13px] font-medium transition-colors cursor-pointer ${
                 activePage === 'history'
-                  ? 'bg-[#232326] text-white'
-                  : 'text-[#848e9c] hover:text-white hover:bg-[#19191b]'
+                  ? 'bg-[#2b3139] text-white'
+                  : 'text-[#848e9c] hover:text-white hover:bg-[#1e2329]'
               }`}
             >
               <History className="w-3.5 h-3.5" />
@@ -237,8 +237,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
               onClick={() => onNavigate('assets')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[13px] font-medium transition-colors cursor-pointer ${
                 activePage === 'assets'
-                  ? 'bg-[#232326] text-white'
-                  : 'text-[#848e9c] hover:text-white hover:bg-[#19191b]'
+                  ? 'bg-[#2b3139] text-white'
+                  : 'text-[#848e9c] hover:text-white hover:bg-[#1e2329]'
               }`}
             >
               <Wallet className="w-3.5 h-3.5" />
@@ -254,7 +254,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
               {/* Mobile compact equity pill */}
               <button
                 onClick={() => onNavigate('assets')}
-                className="flex md:hidden items-center gap-1 bg-[#19191b] border border-[#262930] rounded-md px-2 py-1 text-[11px] cursor-pointer"
+                className="flex md:hidden items-center gap-1 bg-[#1e2329] border border-[#2b3139] rounded-md px-2 py-1 text-[11px] cursor-pointer"
               >
                 <span className="font-mono-num font-semibold text-white">
                   {formatUsdt(equity)}
@@ -263,14 +263,14 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
               </button>
 
               {/* Desktop equity bar */}
-              <div className="hidden md:flex items-center gap-4 bg-[#19191b] border border-[#262930] rounded-lg px-3 py-1.5 text-xs">
+              <div className="hidden md:flex items-center gap-4 bg-[#1e2329] border border-[#2b3139] rounded-lg px-3 py-1.5 text-xs">
                 <div className="flex items-center gap-1.5">
                   <span className="text-[#848e9c]">{t('netEquity')}:</span>
                   <span className="font-mono-num font-semibold text-white">
                     {formatUsdt(equity)} USDT
                   </span>
                 </div>
-                <div className="w-px h-3.5 bg-[#262930]" />
+                <div className="w-px h-3.5 bg-[#2b3139]" />
                 <div className="flex items-center gap-1.5">
                   <span className="text-[#848e9c]">{t('available')}:</span>
                   <span className="font-mono-num font-medium text-[#f5f5f5]">
@@ -279,14 +279,14 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
                 </div>
                 {totalUnrealizedPnl !== 0 && (
                   <>
-                    <div className="w-px h-3.5 bg-[#262930]" />
+                    <div className="w-px h-3.5 bg-[#2b3139]" />
                     <div className="flex items-center gap-1.5">
                       <span className="text-[#848e9c]">PnL:</span>
                       <span
                         className={`font-mono-num font-semibold ${
                           totalUnrealizedPnl >= 0
-                            ? 'text-[#2ebdcf]'
-                            : 'text-[#f0466e]'
+                            ? 'text-[#0ecb81]'
+                            : 'text-[#f6465d]'
                         }`}
                       >
                         {formatUsdt(totalUnrealizedPnl, true)} USDT
@@ -300,9 +300,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
               <div className="relative" ref={menuRef}>
                 <button
                   onClick={() => setUserMenuOpen((o) => !o)}
-                  className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-md bg-[#19191b] hover:bg-[#232326] border border-[#262930] text-xs font-medium text-white cursor-pointer"
+                  className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-md bg-[#1e2329] hover:bg-[#2b3139] border border-[#2b3139] text-xs font-medium text-white cursor-pointer"
                 >
-                  <div className="w-5 h-5 rounded-full bg-[#2ebdcf]/20 text-[#2ebdcf] flex items-center justify-center">
+                  <div className="w-5 h-5 rounded-full bg-[#0ecb81]/20 text-[#0ecb81] flex items-center justify-center">
                     <User className="w-3 h-3" />
                   </div>
                   <span className="hidden sm:inline max-w-[90px] truncate">
@@ -312,8 +312,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
                 </button>
 
                 {userMenuOpen && (
-                  <div className="absolute right-0 top-full mt-1.5 w-52 bg-[#19191b] border border-[#2b303a] rounded-lg shadow-2xl z-50 overflow-hidden text-xs">
-                    <div className="px-3 py-2.5 border-b border-[#262930]">
+                  <div className="absolute right-0 top-full mt-1.5 w-52 bg-[#1e2329] border border-[#2b303a] rounded-lg shadow-2xl z-50 overflow-hidden text-xs">
+                    <div className="px-3 py-2.5 border-b border-[#2b3139]">
                       <div className="font-semibold text-white truncate">
                         {user.name}
                       </div>
@@ -330,9 +330,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
                           onNavigate('assets');
                           setUserMenuOpen(false);
                         }}
-                        className="w-full px-3 py-2 flex items-center gap-2 hover:bg-[#232326] text-[#d1d4dc] cursor-pointer text-left"
+                        className="w-full px-3 py-2 flex items-center gap-2 hover:bg-[#2b3139] text-[#eaecef] cursor-pointer text-left"
                       >
-                        <Wallet className="w-3.5 h-3.5 text-[#2ebdcf]" />
+                        <Wallet className="w-3.5 h-3.5 text-[#0ecb81]" />
                         <span>{t('navAssets')}</span>
                       </button>
                       <button
@@ -340,7 +340,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
                           onNavigate('history');
                           setUserMenuOpen(false);
                         }}
-                        className="w-full px-3 py-2 flex items-center gap-2 hover:bg-[#232326] text-[#d1d4dc] cursor-pointer text-left"
+                        className="w-full px-3 py-2 flex items-center gap-2 hover:bg-[#2b3139] text-[#eaecef] cursor-pointer text-left"
                       >
                         <History className="w-3.5 h-3.5 text-[#848e9c]" />
                         <span>{t('navHistory')}</span>
@@ -350,7 +350,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
                           onNavigate('journal');
                           setUserMenuOpen(false);
                         }}
-                        className="w-full px-3 py-2 flex items-center gap-2 hover:bg-[#232326] text-[#d1d4dc] cursor-pointer text-left"
+                        className="w-full px-3 py-2 flex items-center gap-2 hover:bg-[#2b3139] text-[#eaecef] cursor-pointer text-left"
                       >
                         <NotebookPen className="w-3.5 h-3.5 text-amber-400" />
                         <span>{isVi ? 'Quản lý nhật ký' : 'Journal manager'}</span>
@@ -360,7 +360,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
                           logout();
                           setUserMenuOpen(false);
                         }}
-                        className="w-full px-3 py-2 flex items-center gap-2 hover:bg-[#f0466e]/15 text-[#f0466e] cursor-pointer text-left border-t border-[#262930] mt-1"
+                        className="w-full px-3 py-2 flex items-center gap-2 hover:bg-[#f6465d]/15 text-[#f6465d] cursor-pointer text-left border-t border-[#2b3139] mt-1"
                       >
                         <LogOut className="w-3.5 h-3.5" />
                         <span>{isVi ? 'Đăng xuất' : 'Log out'}</span>
@@ -374,7 +374,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
             <div className="flex items-center gap-1.5 sm:gap-2">
               <button
                 onClick={() => openAuthModal('login')}
-                className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-md text-[11px] sm:text-xs font-medium text-white hover:bg-[#19191b] border border-[#262930] transition-colors cursor-pointer"
+                className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-md text-[11px] sm:text-xs font-medium text-white hover:bg-[#1e2329] border border-[#2b3139] transition-colors cursor-pointer"
               >
                 {isVi ? 'Đăng nhập' : 'Log in'}
               </button>
@@ -390,7 +390,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
           {/* Theme Switcher (Light / Dark) */}
           <button
             onClick={toggleTheme}
-            className="flex items-center justify-center p-1.5 rounded-md bg-[#19191b] hover:bg-[#232326] border border-[#262930] text-white transition-colors cursor-pointer"
+            className="flex items-center justify-center p-1.5 rounded-md bg-[#1e2329] hover:bg-[#2b3139] border border-[#2b3139] text-white transition-colors cursor-pointer"
             title={
               theme === 'dark'
                 ? isVi
@@ -411,28 +411,28 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, onNavigate }) => {
           {/* Language Switcher (VI / EN) */}
           <button
             onClick={toggleLang}
-            className="flex items-center gap-1 px-2 py-1 sm:py-1.5 rounded-md bg-[#19191b] hover:bg-[#232326] border border-[#262930] text-[11px] sm:text-xs font-semibold text-white transition-colors cursor-pointer"
+            className="flex items-center gap-1 px-2 py-1 sm:py-1.5 rounded-md bg-[#1e2329] hover:bg-[#2b3139] border border-[#2b3139] text-[11px] sm:text-xs font-semibold text-white transition-colors cursor-pointer"
             title={isVi ? 'Switch to English' : 'Chuyển sang Tiếng Việt'}
           >
-            <Globe className="w-3.5 h-3.5 text-[#2ebdcf]" />
+            <Globe className="w-3.5 h-3.5 text-[#0ecb81]" />
             <span>{lang.toUpperCase()}</span>
           </button>
 
-          <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#19191b] border border-[#262930] text-[11px] text-[#848e9c]">
+          <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1e2329] border border-[#2b3139] text-[11px] text-[#848e9c]">
             <span
               className={`w-2 h-2 rounded-full animate-pulse ${
-                isLiveOkx ? 'bg-[#2ebdcf]' : 'bg-amber-400'
+                isLiveOkx ? 'bg-[#0ecb81]' : 'bg-amber-400'
               }`}
             />
             <span>
-              {isLiveOkx ? `${isVi ? 'Dữ liệu' : 'Data'}: OKX (${marketList.length})` : 'Demo Sim'}
+              {isLiveOkx ? `${isVi ? 'Dữ liệu' : 'Data'}: Binance (${marketList.length})` : 'Demo Sim'}
             </span>
           </div>
         </div>
       </header>
 
       {/* Mobile Bottom Navigation Bar */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#1a1b1f] border-t border-[#26282d] grid grid-cols-5 h-14 select-none">
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#181a20] border-t border-[#26282d] grid grid-cols-5 h-14 select-none">
         {(
           [
             ['home', Home, isVi ? 'Trang chủ' : 'Home'],

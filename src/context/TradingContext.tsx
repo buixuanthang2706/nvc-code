@@ -18,12 +18,16 @@ import {
   TIMEFRAME_SECONDS,
 } from '../data/markets';
 import {
-  fetchOkxCandles,
-  fetchOkxFundingAndMark,
-  fetchOkxOrderBook,
-  fetchOkxTrades,
-  fetchTop100OkxMarkets,
-} from '../services/okxApi';
+  BINANCE_WS_MARKET,
+  BINANCE_WS_PUBLIC,
+  binanceInterval,
+  fetchBinanceCandles,
+  fetchBinanceMarkets,
+  fetchBinanceOrderBook,
+  fetchBinanceTrades,
+  toBinanceSymbol,
+  toBookLevels,
+} from '../services/binanceApi';
 import type {
   Candle,
   CloseReason,
@@ -43,7 +47,7 @@ import type {
   ToastMessage,
   WalletTransaction,
 } from '../types/trading';
-import { calcLiquidationPrice, calcUnrealizedPnl, formatPrice } from '../utils/format';
+import { calcLiquidationPrice, calcUnrealizedPnl, computeLiquidationPrices, formatPrice, liqPriceFromMargin } from '../utils/format';
 
 const STORAGE_KEY = 'okx_futures_demo_state_v1';
 const TAKER_FEE_RATE = 0.0005;
@@ -125,6 +129,8 @@ interface PlaceOrderParams {
   size: number;
   takeProfit?: number;
   stopLoss?: number;
+  /** Conditional (stop) order trigger. With price → stop-limit, without → stop-market. */
+  triggerPrice?: number;
 }
 
 interface TradingContextValue {
@@ -157,8 +163,12 @@ interface TradingContextValue {
   placeOrder: (params: PlaceOrderParams) => boolean;
   closePosition: (positionId: string, percent?: number, reason?: CloseReason) => void;
   closeAllPositions: () => void;
+  /** Live liquidation price per position id (cross depends on the whole account). */
+  liquidationPrices: Record<string, number>;
   reversePosition: (positionId: string) => void;
   updateTpSl: (positionId: string, tp?: number, sl?: number) => void;
+  /** Change an open position's leverage; margin becomes size × entry / leverage (difference returned to / taken from balance). */
+  updatePositionLeverage: (positionId: string, leverage: number) => boolean;
   cancelOrder: (orderId: string) => void;
   depositDemo: (amount: number) => void;
   resetDemoAccount: () => void;
@@ -229,6 +239,10 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({
   const openOrdersRef = useRef(openOrders);
   openOrdersRef.current = openOrders;
   const isLiveOkxRef = useRef(isLiveOkx);
+  /** Timestamp of the last Binance stream message; REST polling only runs when the stream is silent. */
+  const lastStreamMsgRef = useRef(0);
+  const selectedSymbolRef = useRef(selectedSymbol);
+  selectedSymbolRef.current = selectedSymbol;
   isLiveOkxRef.current = isLiveOkx;
 
   const pushToast = useCallback(
@@ -276,18 +290,22 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({
       const notional = closeSize * closePrice;
       const fee = reason === 'Liquidated' ? 0 : notional * TAKER_FEE_RATE;
 
+      // Isolated liquidation loses exactly its margin; cross liquidation realizes the PnL at the liq price.
       const rawPnl =
-        reason === 'Liquidated'
+        reason === 'Liquidated' && pos.marginMode !== 'cross'
           ? -releasedMargin
           : calcUnrealizedPnl(pos.side, pos.entryPrice, closePrice, closeSize);
 
       const roePercent = releasedMargin > 0 ? (rawPnl / releasedMargin) * 100 : 0;
-      const netReturn = Math.max(0, releasedMargin + rawPnl - fee);
+      const netReturn =
+        pos.marginMode === 'cross'
+          ? releasedMargin + rawPnl - fee
+          : Math.max(0, releasedMargin + rawPnl - fee);
       const now = Date.now();
 
-      setBalance((prev) => Number((prev + netReturn).toFixed(4)));
+      setBalance((prev) => Number(Math.max(0, prev + netReturn).toFixed(4)));
       // Keep the ref in sync so an order placed right after (e.g. reverse) sees the freed margin.
-      balanceRef.current = Number((balanceRef.current + netReturn).toFixed(4));
+      balanceRef.current = Number(Math.max(0, balanceRef.current + netReturn).toFixed(4));
 
       if (ratio >= 0.999) {
         setPositions((prev) => prev.filter((p) => p.id !== pos.id));
@@ -403,7 +421,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({
           const avgEntry =
             (ex.entryPrice * ex.size + fillPrice * size) / totalSize;
           const totalMargin = Number((ex.margin + marginUsed).toFixed(4));
-          const liq = calcLiquidationPrice(avgEntry, leverage, side, marginMode);
+          const liq = liqPriceFromMargin(side, avgEntry, totalSize, totalMargin);
           const updated: Position = {
             ...ex,
             leverage,
@@ -481,6 +499,50 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({
         currentOrders.forEach((ord) => {
           const m = latestMarkets[ord.symbol];
           if (!m) return;
+          if (ord.triggerPrice !== undefined) {
+            const fired =
+              ord.triggerDir === 'up' ? m.lastPrice >= ord.triggerPrice : m.lastPrice <= ord.triggerPrice;
+            if (!fired) return;
+            if (ord.orderType === 'limit') {
+              // Stop-limit: becomes a regular limit order (margin stays reserved).
+              setOpenOrders((prev) =>
+                prev.map((o) => (o.id === ord.id ? { ...o, triggerPrice: undefined, triggerDir: undefined } : o))
+              );
+              pushToast(
+                `Lệnh điều kiện đã kích hoạt`,
+                `${ord.symbol}: chuyển thành lệnh Limit @ ${formatPrice(ord.price, m.priceDecimals)}`,
+                'info'
+              );
+              return;
+            }
+            // Stop-market: fill now at the last price.
+            setOpenOrders((prev) => prev.filter((o) => o.id !== ord.id));
+            const fillPrice = m.lastPrice;
+            const actualMargin = (ord.size * fillPrice) / ord.leverage;
+            const fee = ord.size * fillPrice * TAKER_FEE_RATE;
+            setBalance((prev) =>
+              Number(Math.max(0, prev + ord.marginRequired - actualMargin - fee).toFixed(4))
+            );
+            openOrMergePosition(
+              ord.symbol,
+              ord.side,
+              ord.marginMode,
+              ord.leverage,
+              fillPrice,
+              ord.size,
+              actualMargin,
+              fee,
+              'market',
+              ord.takeProfit,
+              ord.stopLoss
+            );
+            pushToast(
+              `Lệnh điều kiện đã khớp`,
+              `${ord.side === 'long' ? 'Long' : 'Short'} ${ord.symbol} @ ${formatPrice(fillPrice, m.priceDecimals)}`,
+              'success'
+            );
+            return;
+          }
           const shouldFill =
             (ord.side === 'long' && m.lastPrice <= ord.price) ||
             (ord.side === 'short' && m.lastPrice >= ord.price);
@@ -512,14 +574,32 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({
 
       const currentPositions = positionsRef.current;
       if (currentPositions.length > 0) {
+        const liqMap = computeLiquidationPrices(
+          currentPositions,
+          (sym) => latestMarkets[sym]?.markPrice,
+          balanceRef.current
+        );
+        // Cross margin: once any cross position reaches its liq price the whole cross account is liquidated.
+        const crossHit = currentPositions.some((pos) => {
+          const m = latestMarkets[pos.symbol];
+          const lp = liqMap[pos.id];
+          return (
+            pos.marginMode === 'cross' &&
+            m &&
+            ((pos.side === 'long' && m.markPrice <= lp) || (pos.side === 'short' && m.markPrice >= lp))
+          );
+        });
         currentPositions.forEach((pos) => {
           const m = latestMarkets[pos.symbol];
           if (!m) return;
+          const lp = liqMap[pos.id] ?? pos.liquidationPrice;
           const isLiquidated =
-            (pos.side === 'long' && m.markPrice <= pos.liquidationPrice) ||
-            (pos.side === 'short' && m.markPrice >= pos.liquidationPrice);
+            (pos.marginMode === 'cross' && crossHit) ||
+            (pos.side === 'long' && m.markPrice <= lp) ||
+            (pos.side === 'short' && m.markPrice >= lp);
           if (isLiquidated) {
-            executeClosePosition(pos, pos.liquidationPrice, 100, 'Liquidated');
+            const atLiq = (pos.side === 'long' && m.markPrice <= lp) || (pos.side === 'short' && m.markPrice >= lp);
+            executeClosePosition(pos, atLiq ? lp : m.markPrice, 100, 'Liquidated');
             return;
           }
 
@@ -547,29 +627,27 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({
     [executeClosePosition, openOrMergePosition, pushToast]
   );
 
-  // Fetch Top 100 OKX SWAP pairs on mount & refresh periodically
+  // Fetch Top 100 Binance USDT perpetuals on mount & refresh periodically
   useEffect(() => {
     let active = true;
 
     const loadTop100 = async (isInitial: boolean) => {
       try {
-        const list = await fetchTop100OkxMarkets();
+        const list = await fetchBinanceMarkets();
         if (!active || list.length === 0) return;
 
         setMarkets((prev) => {
           const next: Record<PairId, MarketInfo> = { ...prev };
           list.forEach((item) => {
             const old = prev[item.symbol];
-            next[item.symbol] = old
-              ? {
-                  ...item,
-                  prevPrice: old.lastPrice,
-                  markPrice:
-                    old.markPrice !== old.lastPrice ? old.markPrice : item.lastPrice,
-                  fundingRate:
-                    old.fundingRate !== 0.0001 ? old.fundingRate : item.fundingRate,
-                }
-              : item;
+            // The selected pair is kept fresh by the live stream: don't overwrite its prices with the REST snapshot.
+            const streamed =
+              old && item.symbol === selectedSymbolRef.current && Date.now() - lastStreamMsgRef.current < 3000;
+            next[item.symbol] = !old
+              ? item
+              : streamed
+              ? { ...item, prevPrice: old.prevPrice, lastPrice: old.lastPrice, markPrice: old.markPrice, indexPrice: old.indexPrice, fundingRate: old.fundingRate, high24h: old.high24h, low24h: old.low24h }
+              : { ...item, prevPrice: old.lastPrice };
           });
           return next;
         });
@@ -578,7 +656,7 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({
 
         if (isInitial) {
           pushToast(
-            'Đã kết nối OKX Live API',
+            'Đã kết nối dữ liệu Binance',
             `Đã tải Top ${list.length} đồng coin Futures theo khối lượng 24h.`,
             'success'
           );
@@ -596,43 +674,23 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({
     };
   }, [pushToast]);
 
-  // Load real OKX Candles, Order Book, Trades & Funding when symbol/timeframe changes
+  // Load Binance order book & recent trades when the symbol changes; REST polling is a fallback for the stream
   useEffect(() => {
     let cancelled = false;
     setPrefillPrice(null);
 
     const loadSymbolData = async () => {
       try {
-        const [okxCandles, okxBook, okxTrades, fundMark] = await Promise.all([
-          fetchOkxCandles(selectedSymbol, timeframe, 300),
-          fetchOkxOrderBook(selectedSymbol, 50),
-          fetchOkxTrades(selectedSymbol, 25),
-          fetchOkxFundingAndMark(selectedSymbol),
+        const [book, trades] = await Promise.all([
+          fetchBinanceOrderBook(selectedSymbol, 50),
+          fetchBinanceTrades(selectedSymbol, 25),
         ]);
-
         if (cancelled) return;
-        if (okxCandles.length > 0) setCandles(okxCandles);
-        setOrderBook(okxBook);
-        if (okxTrades.length > 0) setRecentTrades(okxTrades);
-
-        if (fundMark.fundingRate !== undefined || fundMark.markPrice !== undefined) {
-          setMarkets((prev) => {
-            const cur = prev[selectedSymbol];
-            if (!cur) return prev;
-            return {
-              ...prev,
-              [selectedSymbol]: {
-                ...cur,
-                fundingRate: fundMark.fundingRate ?? cur.fundingRate,
-                markPrice: fundMark.markPrice ?? cur.markPrice,
-              },
-            };
-          });
-        }
+        setOrderBook(book);
+        if (trades.length > 0) setRecentTrades(trades);
       } catch {
         if (cancelled) return;
         const m = marketsRef.current[selectedSymbol] ?? INITIAL_MARKETS['BTC-USDT-SWAP'];
-        setCandles(generateHistoricalCandles(m, timeframe));
         setOrderBook(generateOrderBook(m.lastPrice, m.priceDecimals, m.qtyDecimals));
         setRecentTrades(generateInitialTrades(m.lastPrice, m.priceDecimals, m.qtyDecimals));
       }
@@ -640,234 +698,175 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({
 
     loadSymbolData();
 
-    // Poll order book every 1.5s & refresh latest candles every 4s via REST proxy
-    const bookTimer = setInterval(async () => {
-      if (!isLiveOkxRef.current) return;
+    const streamSilent = () => Date.now() - lastStreamMsgRef.current > 3000;
+    const pollTimer = setInterval(async () => {
+      if (!isLiveOkxRef.current || !streamSilent()) return;
       try {
-        const book = await fetchOkxOrderBook(selectedSymbol, 50);
-        if (!cancelled) setOrderBook(book);
+        const [book, trades] = await Promise.all([
+          fetchBinanceOrderBook(selectedSymbol, 50),
+          fetchBinanceTrades(selectedSymbol, 25),
+        ]);
+        if (cancelled) return;
+        setOrderBook(book);
+        if (trades.length > 0) setRecentTrades(trades);
       } catch {
         // ignore transient error
       }
-    }, 1500);
-
-    const candleTimer = setInterval(async () => {
-      if (!isLiveOkxRef.current) return;
-      try {
-        const latestTrades = await fetchOkxTrades(selectedSymbol, 25);
-        if (!cancelled && latestTrades.length > 0) {
-          setRecentTrades(latestTrades);
-        }
-      } catch {
-        // ignore transient error
-      }
-    }, 4000);
+    }, 2000);
 
     return () => {
       cancelled = true;
-      clearInterval(bookTimer);
-      clearInterval(candleTimer);
+      clearInterval(pollTimer);
     };
-  }, [selectedSymbol, timeframe]);
+  }, [selectedSymbol]);
 
-  // OKX Public WebSocket for real-time Ticker & Trades (valid channels on /ws/v5/public)
+  // Binance combined stream for the selected pair: 24h ticker, mark price/funding, trades, top-20 depth
   useEffect(() => {
-    let ws: WebSocket | null = null;
-    let pingTimer: ReturnType<typeof setInterval> | null = null;
-    let closedByCleanup = false;
+    const sym = toBinanceSymbol(selectedSymbol).toLowerCase();
+    const routes = [
+      `${BINANCE_WS_MARKET}/stream?streams=${sym}@ticker/${sym}@markPrice@1s/${sym}@aggTrade`,
+      `${BINANCE_WS_PUBLIC}/stream?streams=${sym}@depth20@500ms`,
+    ];
+    const sockets: WebSocket[] = [];
+    let closed = false;
+    const retries: ReturnType<typeof setTimeout>[] = [];
 
-    try {
-      ws = new WebSocket('wss://ws.okx.com:8443/ws/v5/public');
+    const patchMarket = (patch: (cur: MarketInfo) => Partial<MarketInfo>) =>
+      setMarkets((prev) => {
+        const cur = prev[selectedSymbol];
+        if (!cur) return prev;
+        const updated: Record<PairId, MarketInfo> = { ...prev, [selectedSymbol]: { ...cur, ...patch(cur) } };
+        evaluatePositionsAndOrders(updated);
+        return updated;
+      });
 
-      ws.onopen = () => {
-        if (!ws) return;
-        if (closedByCleanup) {
-          ws.close();
-          return;
-        }
-        if (ws.readyState !== WebSocket.OPEN) return;
-
-        ws.send(
-          JSON.stringify({
-            op: 'subscribe',
-            args: [
-              { channel: 'tickers', instId: selectedSymbol },
-              { channel: 'trades', instId: selectedSymbol },
-            ],
-          })
-        );
-
-        pingTimer = setInterval(() => {
-          if (ws && ws.readyState === WebSocket.OPEN) {
-            ws.send('ping');
-          }
-        }, 20000);
-      };
-
+    const connect = (url: string) => {
+      const ws = new WebSocket(url);
+      sockets.push(ws);
       ws.onmessage = (evt) => {
-        if (evt.data === 'pong') return;
         try {
-          const msg = JSON.parse(evt.data);
-          if (!msg.arg || !Array.isArray(msg.data) || msg.data.length === 0) return;
-
-          const channel: string = msg.arg.channel;
-
-          if (channel === 'tickers') {
-            const t = msg.data[0];
-            const last = parseFloat(t.last);
+          const { stream, data } = JSON.parse(evt.data) as { stream: string; data: Record<string, unknown> };
+          if (!stream || !data) return;
+          lastStreamMsgRef.current = Date.now();
+          if (stream.endsWith('@ticker')) {
+            const last = parseFloat(data.c as string);
             if (!Number.isFinite(last)) return;
-
-            setMarkets((prev) => {
-              const cur = prev[selectedSymbol];
-              if (!cur) return prev;
-              const updated: Record<PairId, MarketInfo> = {
-                ...prev,
-                [selectedSymbol]: {
-                  ...cur,
-                  prevPrice: cur.lastPrice,
-                  lastPrice: last,
-                  markPrice: last,
-                  indexPrice: last,
-                  open24h: parseFloat(t.open24h) || cur.open24h,
-                  high24h: parseFloat(t.high24h) || cur.high24h,
-                  low24h: parseFloat(t.low24h) || cur.low24h,
-                  volume24h: (parseFloat(t.volCcy24h) || 0) * last || cur.volume24h,
-                  volume24hBase: parseFloat(t.volCcy24h) || cur.volume24hBase,
-                },
-              };
-              evaluatePositionsAndOrders(updated);
-              return updated;
-            });
-
-            // Sync latest candle close/high/low with live ticker price
-            setCandles((prev) => {
-              if (prev.length === 0) return prev;
-              const lastCandle = prev[prev.length - 1];
-              const updatedLast: Candle = {
-                ...lastCandle,
-                close: last,
-                high: Math.max(lastCandle.high, last),
-                low: Math.min(lastCandle.low, last),
-              };
-              return [...prev.slice(0, -1), updatedLast];
-            });
-          } else if (channel === 'trades') {
-            const incoming: MarketTrade[] = msg.data.map(
-              (tr: {
-                tradeId: string;
-                px: string;
-                sz: string;
-                side: 'buy' | 'sell';
-                ts: string;
-              }) => ({
-                id: tr.tradeId,
-                price: parseFloat(tr.px),
-                size: parseFloat(tr.sz),
-                side: tr.side,
-                time: Number(tr.ts),
-              })
-            );
-            setRecentTrades((prev) => [...incoming, ...prev].slice(0, 25));
+            patchMarket((cur) => ({
+              open24h: parseFloat(data.o as string) || cur.open24h,
+              high24h: parseFloat(data.h as string) || cur.high24h,
+              low24h: parseFloat(data.l as string) || cur.low24h,
+              volume24hBase: parseFloat(data.v as string) || cur.volume24hBase,
+              volume24h: parseFloat(data.q as string) || cur.volume24h,
+            }));
+          } else if (stream.includes('@markPrice')) {
+            const mark = parseFloat(data.p as string);
+            if (!Number.isFinite(mark)) return;
+            patchMarket((cur) => ({
+              markPrice: mark,
+              indexPrice: parseFloat(data.i as string) || cur.indexPrice,
+              fundingRate: Number.isFinite(parseFloat(data.r as string)) ? parseFloat(data.r as string) : cur.fundingRate,
+            }));
+          } else if (stream.endsWith('@aggTrade')) {
+            const trade: MarketTrade = {
+              id: String(data.a),
+              price: parseFloat(data.p as string),
+              size: parseFloat(data.q as string),
+              side: data.m ? 'sell' : 'buy',
+              time: Number(data.T),
+            };
+            if (Number.isFinite(trade.price) && trade.price > 0) pendingTrades.unshift(trade);
+          } else if (stream.includes('@depth')) {
+            setOrderBook(toBookLevels((data.a as string[][]) ?? [], (data.b as string[][]) ?? []));
           }
         } catch {
-          // ignore malformed ws frame
+          // ignore malformed frame
         }
       };
-
-      ws.onerror = () => {
-        // Silently fall back to REST polling via /okx-api
+      ws.onclose = () => {
+        if (!closed) retries.push(setTimeout(() => connect(url), 3000));
       };
-    } catch {
-      // ignore ws init failure
-    }
+    };
+
+    // Flush batched trades (and the latest trade price) at most 4×/second
+    const pendingTrades: MarketTrade[] = [];
+    const flushTimer = setInterval(() => {
+      if (pendingTrades.length === 0) return;
+      const batch = pendingTrades.splice(0, pendingTrades.length);
+      const price = batch[0].price;
+      const hi = Math.max(...batch.map((t) => t.price));
+      const lo = Math.min(...batch.map((t) => t.price));
+      setRecentTrades((prev) => [...batch, ...prev].slice(0, 25));
+      patchMarket((cur) => ({
+        prevPrice: cur.lastPrice,
+        lastPrice: price,
+        high24h: Math.max(cur.high24h, hi),
+        low24h: Math.min(cur.low24h, lo),
+      }));
+    }, 250);
+
+    routes.forEach(connect);
 
     return () => {
-      closedByCleanup = true;
-      if (pingTimer) clearInterval(pingTimer);
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.close();
-      }
+      closed = true;
+      clearInterval(flushTimer);
+      retries.forEach(clearTimeout);
+      sockets.forEach((sock) => {
+        if (sock.readyState === WebSocket.CONNECTING) sock.onopen = () => sock.close();
+        else sock.close();
+      });
     };
   }, [selectedSymbol, evaluatePositionsAndOrders]);
 
-  // OKX Business WebSocket for real-time Candlestick streaming (candle1m, candle15m, ...)
+  // Chart candles: Binance futures klines (REST history + kline WebSocket); simulated if unreachable.
   useEffect(() => {
     let ws: WebSocket | null = null;
-    let pingTimer: ReturnType<typeof setInterval> | null = null;
-    let closedByCleanup = false;
+    let cancelled = false;
 
-    try {
-      ws = new WebSocket('wss://ws.okx.com:8443/ws/v5/business');
+    const applyCandle = (c: Candle) =>
+      setCandles((prev) => {
+        if (prev.length === 0) return [c];
+        const last = prev[prev.length - 1];
+        if (last.time === c.time) return [...prev.slice(0, -1), c];
+        if (c.time > last.time) return [...prev.slice(-1199), c];
+        return prev;
+      });
 
-      ws.onopen = () => {
-        if (!ws) return;
-        if (closedByCleanup) {
-          ws.close();
-          return;
-        }
-        if (ws.readyState !== WebSocket.OPEN) return;
-
-        ws.send(
-          JSON.stringify({
-            op: 'subscribe',
-            args: [{ channel: `candle${timeframe}`, instId: selectedSymbol }],
-          })
-        );
-
-        pingTimer = setInterval(() => {
-          if (ws && ws.readyState === WebSocket.OPEN) {
-            ws.send('ping');
+    (async () => {
+      try {
+        const bn = await fetchBinanceCandles(selectedSymbol, timeframe, 1000);
+        if (cancelled) return;
+        if (bn.length === 0) throw new Error('empty');
+        setCandles(bn);
+        ws = new WebSocket(`${BINANCE_WS_MARKET}/ws/${toBinanceSymbol(selectedSymbol).toLowerCase()}@kline_${binanceInterval(timeframe)}`);
+        ws.onmessage = (evt) => {
+          try {
+            const k = JSON.parse(evt.data)?.k;
+            if (!k) return;
+            applyCandle({
+              time: Math.floor(Number(k.t) / 1000),
+              open: parseFloat(k.o),
+              high: parseFloat(k.h),
+              low: parseFloat(k.l),
+              close: parseFloat(k.c),
+              volume: parseFloat(k.v),
+            });
+          } catch {
+            // ignore malformed frame
           }
-        }, 20000);
-      };
-
-      ws.onmessage = (evt) => {
-        if (evt.data === 'pong') return;
-        try {
-          const msg = JSON.parse(evt.data);
-          if (!msg.arg || !Array.isArray(msg.data) || msg.data.length === 0) return;
-
-          const row = msg.data[0];
-          const cTime = Math.floor(Number(row[0]) / 1000);
-          if (!Number.isFinite(cTime)) return;
-
-          const updatedCandle: Candle = {
-            time: cTime,
-            open: parseFloat(row[1]),
-            high: parseFloat(row[2]),
-            low: parseFloat(row[3]),
-            close: parseFloat(row[4]),
-            volume: parseFloat(row[5]),
-          };
-
-          setCandles((prev) => {
-            if (prev.length === 0) return [updatedCandle];
-            const last = prev[prev.length - 1];
-            if (last.time === cTime) {
-              return [...prev.slice(0, -1), updatedCandle];
-            }
-            if (cTime > last.time) {
-              return [...prev.slice(-599), updatedCandle];
-            }
-            return prev;
-          });
-        } catch {
-          // ignore malformed ws frame
-        }
-      };
-
-      ws.onerror = () => {
-        // Silently ignore transient WS error
-      };
-    } catch {
-      // ignore ws init failure
-    }
+        };
+      } catch {
+        if (cancelled) return;
+        const m = marketsRef.current[selectedSymbol] ?? INITIAL_MARKETS['BTC-USDT-SWAP'];
+        setCandles(generateHistoricalCandles(m, timeframe));
+      }
+    })();
 
     return () => {
-      closedByCleanup = true;
-      if (pingTimer) clearInterval(pingTimer);
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.close();
+      cancelled = true;
+      if (ws) {
+        const sock = ws;
+        if (sock.readyState === WebSocket.CONNECTING) sock.onopen = () => sock.close();
+        else sock.close();
       }
     };
   }, [selectedSymbol, timeframe]);
@@ -963,6 +962,50 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({
       if (execPrice <= 0) {
         pushToast('Giá đặt lệnh không hợp lệ', undefined, 'error');
         return false;
+      }
+
+      if (params.triggerPrice !== undefined) {
+        const trig = params.triggerPrice;
+        if (!(trig > 0)) {
+          pushToast('Giá kích hoạt không hợp lệ', undefined, 'error');
+          return false;
+        }
+        const refPrice = params.price ?? trig;
+        const reserve = (params.size * refPrice) / params.leverage;
+        const estFee = params.size * refPrice * TAKER_FEE_RATE;
+        if (reserve + estFee > balanceRef.current) {
+          pushToast(
+            'Số dư khả dụng không đủ',
+            `Cần ${(reserve + estFee).toFixed(2)} USDT (Ký quỹ + Phí).`,
+            'error'
+          );
+          return false;
+        }
+        setBalance((prev) => Number(Math.max(0, prev - reserve).toFixed(4)));
+        balanceRef.current = Number(Math.max(0, balanceRef.current - reserve).toFixed(4));
+        const condOrder: OpenOrder = {
+          id: `ORD-${Math.floor(100000 + Math.random() * 900000)}`,
+          symbol: params.symbol,
+          side: params.side,
+          orderType: params.price !== undefined ? 'limit' : 'market',
+          marginMode: params.marginMode,
+          leverage: params.leverage,
+          price: params.price ?? trig,
+          size: params.size,
+          marginRequired: reserve,
+          takeProfit: params.takeProfit,
+          stopLoss: params.stopLoss,
+          createdAt: Date.now(),
+          triggerPrice: trig,
+          triggerDir: trig >= m.lastPrice ? 'up' : 'down',
+        };
+        setOpenOrders((prev) => [condOrder, ...prev]);
+        pushToast(
+          `Đã đặt lệnh điều kiện ${params.side === 'long' ? 'Long' : 'Short'}`,
+          `${params.symbol}: kích hoạt khi giá ${trig >= m.lastPrice ? '≥' : '≤'} ${formatPrice(trig, m.priceDecimals)}`,
+          'info'
+        );
+        return true;
       }
 
       const notional = params.size * execPrice;
@@ -1083,6 +1126,36 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({
         )
       );
       pushToast('Đã cập nhật TP/SL', undefined, 'success');
+    },
+    [pushToast]
+  );
+
+  const updatePositionLeverage = useCallback(
+    (positionId: string, leverage: number) => {
+      const pos = positionsRef.current.find((p) => p.id === positionId);
+      if (!pos || !(leverage >= 1) || leverage === pos.leverage) return false;
+      const newMargin = Number(((pos.size * pos.entryPrice) / leverage).toFixed(4));
+      const delta = newMargin - pos.margin;
+      if (delta > balanceRef.current) {
+        pushToast('Không đủ số dư', `Cần thêm ${delta.toFixed(2)} USDT ký quỹ để giảm đòn bẩy.`, 'error');
+        return false;
+      }
+      balanceRef.current = Number((balanceRef.current - delta).toFixed(4));
+      setBalance((prev) => Number((prev - delta).toFixed(4)));
+      setPositions((prev) =>
+        prev.map((p) =>
+          p.id === positionId
+            ? {
+                ...p,
+                leverage,
+                margin: newMargin,
+                liquidationPrice: liqPriceFromMargin(p.side, p.entryPrice, p.size, newMargin),
+              }
+            : p
+        )
+      );
+      pushToast('Đã đổi đòn bẩy', `${pos.symbol.replace('-USDT-SWAP', 'USDT')} → ${leverage}x`, 'success');
+      return true;
     },
     [pushToast]
   );
@@ -1281,6 +1354,10 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const equity = balance + totalMarginUsed + totalUnrealizedPnl;
+  const liquidationPrices = useMemo(
+    () => computeLiquidationPrices(positions, (sym) => markets[sym]?.markPrice, balance),
+    [positions, markets, balance]
+  );
 
   return (
     <TradingContext.Provider
@@ -1311,8 +1388,10 @@ export const TradingProvider: React.FC<{ children: React.ReactNode }> = ({
         placeOrder,
         closePosition,
         closeAllPositions,
+        liquidationPrices,
         reversePosition,
         updateTpSl,
+        updatePositionLeverage,
         cancelOrder,
         depositDemo,
         resetDemoAccount,

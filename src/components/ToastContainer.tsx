@@ -12,13 +12,13 @@ export const ToastContainer: React.FC = () => {
       {toasts.map((t) => (
         <div
           key={t.id}
-          className="pointer-events-auto bg-[#19191b] border border-[#2b303a] rounded-lg p-3 shadow-2xl flex items-start gap-2.5 animate-in fade-in slide-in-from-bottom-2"
+          className="pointer-events-auto bg-[#1e2329] border border-[#2b303a] rounded-lg p-3 shadow-2xl flex items-start gap-2.5 animate-in fade-in slide-in-from-bottom-2"
         >
           {t.variant === 'success' && (
-            <CheckCircle2 className="w-4 h-4 text-[#2ebdcf] shrink-0 mt-0.5" />
+            <CheckCircle2 className="w-4 h-4 text-[#0ecb81] shrink-0 mt-0.5" />
           )}
           {t.variant === 'error' && (
-            <XCircle className="w-4 h-4 text-[#f0466e] shrink-0 mt-0.5" />
+            <XCircle className="w-4 h-4 text-[#f6465d] shrink-0 mt-0.5" />
           )}
           {t.variant === 'info' && (
             <Info className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />

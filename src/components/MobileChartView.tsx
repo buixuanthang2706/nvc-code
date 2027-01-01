@@ -1,59 +1,82 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { useTrading } from '../context/TradingContext';
-import { displaySymbol, formatPrice, formatQty, formatTimeOnly } from '../utils/format';
+import { useFundingCountdown } from '../hooks/useFundingCountdown';
+import { formatCompactUsdt, formatPrice, fmtNum } from '../utils/format';
 import { CandlestickChart } from './CandlestickChart';
-import { NoticeBar } from './NoticeBar';
+import { ContractInfoList, MarketTradesList } from './MarketInfoPanels';
+import { OrderBookPanel } from './OrderBookPanel';
 
-type Tab = 'chart' | 'trades' | 'info';
+type Tab = 'chart' | 'book' | 'trades' | 'info' | 'data';
 
-/** Phone "Biểu đồ" view: notice, tabs (chart / market trades / contract info). */
+/** Simple market data list (24h stats, funding, book imbalance) for the "Dữ liệu" tab. */
+const MarketDataList: React.FC = () => {
+  const { markets, selectedSymbol, orderBook } = useTrading();
+  const { lang } = useLanguage();
+  const isVi = lang === 'vi';
+  const countdown = useFundingCountdown();
+  const m = markets[selectedSymbol];
+  const bid = orderBook.bids.reduce((s, l) => s + l.size, 0);
+  const ask = orderBook.asks.reduce((s, l) => s + l.size, 0);
+  const bidPct = bid + ask > 0 ? (bid / (bid + ask)) * 100 : 50;
+  const rows: [string, React.ReactNode][] = [
+    [isVi ? 'Giá cao nhất 24h' : '24h High', formatPrice(m.high24h, m.priceDecimals)],
+    [isVi ? 'Giá thấp nhất 24h' : '24h Low', formatPrice(m.low24h, m.priceDecimals)],
+    [isVi ? `Khối lượng 24h (${m.base})` : `24h Vol (${m.base})`, m.volume24hBase !== undefined ? fmtNum(m.volume24hBase, 3) : '--'],
+    [isVi ? 'Khối lượng 24h (USDT)' : '24h Vol (USDT)', formatCompactUsdt(m.volume24h)],
+    [isVi ? 'Giá chỉ số' : 'Index price', formatPrice(m.indexPrice, m.priceDecimals)],
+    [isVi ? 'Funding / Đếm ngược' : 'Funding / Countdown', `${fmtNum(m.fundingRate * 100, 5)}% / ${countdown}`],
+  ];
+  return (
+    <div className="flex-1 min-h-0 overflow-y-auto px-3 py-3 text-[13px] tabular-nums">
+      <div className="mb-4">
+        <div className="text-[#848e9c] mb-1.5">{isVi ? 'Tỷ lệ lệnh mua / bán (sổ lệnh)' : 'Bid / ask ratio (book)'}</div>
+        <div className="flex items-center gap-2 text-[12px]">
+          <span className="text-[#0ecb81]">{fmtNum(bidPct, 2)}%</span>
+          <div className="flex-1 flex gap-1 h-1.5">
+            <div className="bg-[#0ecb81] rounded-sm" style={{ width: `${bidPct}%` }} />
+            <div className="bg-[#f6465d] rounded-sm flex-1" />
+          </div>
+          <span className="text-[#f6465d]">{fmtNum(100 - bidPct, 2)}%</span>
+        </div>
+      </div>
+      {rows.map(([k, v]) => (
+        <div key={k} className="flex justify-between py-2 border-b border-[#2b3139]">
+          <span className="text-[#848e9c]">{k}</span>
+          <span className="text-[#eaecef]">{v}</span>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+/** Phone chart view: tabs (chart / order book / trades / coin info / data). */
 export const MobileChartView: React.FC = () => {
-  const { markets, selectedSymbol, recentTrades } = useTrading();
   const { lang } = useLanguage();
   const isVi = lang === 'vi';
   const [tab, setTab] = useState<Tab>('chart');
-  const m = markets[selectedSymbol];
-  const d = m?.priceDecimals ?? 2;
-  const qd = m?.qtyDecimals ?? 4;
 
   const tabs: [Tab, string][] = [
-    ['chart', isVi ? 'Biểu đồ' : 'Chart'],
-    ['trades', isVi ? 'Giao dịch thị trường' : 'Market trades'],
-    ['info', isVi ? 'Thông tin' : 'Info'],
+    ['chart', isVi ? 'Đồ thị' : 'Chart'],
+    ['book', isVi ? 'Sổ lệnh' : 'Order Book'],
+    ['trades', isVi ? 'Giao dịch' : 'Trades'],
+    ['info', isVi ? 'Thông tin coin' : 'Info'],
+    ['data', isVi ? 'Dữ liệu' : 'Data'],
   ];
 
-  const infoRows: [string, string][] = m
-    ? [
-        [isVi ? 'Hợp đồng' : 'Contract', `${displaySymbol(m.symbol)} ${isVi ? 'vĩnh cửu' : 'perpetual'}`],
-        [isVi ? 'Tài sản ký quỹ' : 'Margin asset', m.quote],
-        [isVi ? 'Bước giá tối thiểu' : 'Tick size', (1 / 10 ** d).toFixed(d)],
-        [isVi ? 'Bước khối lượng' : 'Qty step', `${(1 / 10 ** qd).toFixed(qd)} ${m.base}`],
-        [isVi ? 'Đòn bẩy tối đa' : 'Max leverage', `${m.maxLeverage}x`],
-        [isVi ? 'Phí maker / taker' : 'Maker / taker fee', '0.02% / 0.05%'],
-        [isVi ? 'Chu kỳ funding' : 'Funding interval', isVi ? '8 giờ' : '8 hours'],
-        [isVi ? 'Funding hiện tại' : 'Current funding', `${(m.fundingRate * 100).toFixed(4)}%`],
-        [isVi ? 'Giá chỉ số' : 'Index price', formatPrice(m.indexPrice, d)],
-        [isVi ? 'Nguồn dữ liệu' : 'Data source', isVi ? 'OKX (giá thật) · lệnh giả lập' : 'OKX (live) · simulated orders'],
-      ]
-    : [];
-
   return (
-    <div className="flex-1 min-h-0 flex flex-col bg-[#0a0a0b]">
-      <NoticeBar />
-      <div className="h-10 px-3 flex items-end gap-5 border-b border-[#1f1f22] shrink-0">
+    <div className="flex-1 min-h-0 flex flex-col bg-[#181a20]">
+      <div className="h-10 px-3 flex items-end gap-4 border-b border-[#2b3139] shrink-0 overflow-x-auto no-scrollbar">
         {tabs.map(([k, label]) => (
           <button
             key={k}
             onClick={() => setTab(k)}
-            className={`relative pb-2 text-[14px] cursor-pointer ${
-              tab === k ? 'text-white font-semibold' : 'text-[#9a9a9f]'
+            className={`relative pb-2 text-[14px] whitespace-nowrap cursor-pointer ${
+              tab === k ? 'text-[#eaecef] font-semibold' : 'text-[#848e9c]'
             }`}
           >
             {label}
-            {tab === k && (
-              <span className="absolute left-1/2 -translate-x-1/2 bottom-0 w-4 h-[3px] rounded-full bg-white" />
-            )}
+            {tab === k && <span className="absolute left-1/2 -translate-x-1/2 bottom-0 w-4 h-[3px] rounded-full bg-[#f0b90b]" />}
           </button>
         ))}
       </div>
@@ -63,38 +86,14 @@ export const MobileChartView: React.FC = () => {
           <CandlestickChart mobile />
         </div>
       )}
-
-      {tab === 'trades' && (
-        <div className="flex-1 min-h-0 overflow-y-auto px-3 text-xs">
-          <div className="grid grid-cols-3 py-2 text-[11px] text-[#848e9c] sticky top-0 bg-[#0a0a0b]">
-            <span>{isVi ? 'Thời gian' : 'Time'}</span>
-            <span className="text-center">{isVi ? 'Giá (USDT)' : 'Price (USDT)'}</span>
-            <span className="text-right">
-              {isVi ? 'Số lượng' : 'Qty'} ({m?.base ?? ''})
-            </span>
-          </div>
-          {recentTrades.map((tr) => (
-            <div key={tr.id} className="grid grid-cols-3 py-1 font-mono-num">
-              <span className="text-[#9a9a9f]">{formatTimeOnly(tr.time)}</span>
-              <span className={`text-center ${tr.side === 'buy' ? 'text-[#2ebdcf]' : 'text-[#f0466e]'}`}>
-                {formatPrice(tr.price, d)}
-              </span>
-              <span className="text-right text-white">{formatQty(tr.size, qd)}</span>
-            </div>
-          ))}
+      {tab === 'book' && (
+        <div className="flex-1 min-h-0 flex flex-col">
+          <OrderBookPanel embedded />
         </div>
       )}
-
-      {tab === 'info' && (
-        <div className="flex-1 min-h-0 overflow-y-auto px-3 py-2 text-[13px]">
-          {infoRows.map(([k, v]) => (
-            <div key={k} className="flex justify-between py-2 border-b border-[#1a1a1d]">
-              <span className="text-[#9a9a9f]">{k}</span>
-              <span className="text-white font-mono-num">{v}</span>
-            </div>
-          ))}
-        </div>
-      )}
+      {tab === 'trades' && <MarketTradesList className="flex-1 min-h-0 overflow-y-auto px-3" stickyBg="bg-[#181a20]" />}
+      {tab === 'info' && <ContractInfoList className="flex-1 min-h-0 overflow-y-auto px-3 py-2" />}
+      {tab === 'data' && <MarketDataList />}
     </div>
   );
 };

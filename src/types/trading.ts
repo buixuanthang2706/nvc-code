@@ -80,6 +80,10 @@ export interface OpenOrder {
   takeProfit?: number;
   stopLoss?: number;
   createdAt: number;
+  /** Conditional order: waits until the last price crosses this level. */
+  triggerPrice?: number;
+  /** 'up' = fires when price rises to trigger, 'down' = when it falls to it. */
+  triggerDir?: 'up' | 'down';
 }
 
 export type CloseReason = 'Market Close' | 'Take Profit' | 'Stop Loss' | 'Liquidated';

@@ -21,7 +21,7 @@ export const translations = {
     low24h: 'Thấp 24h',
     vol24h: 'KL 24h (USDT)',
     fundingCountdown: 'Funding / Đếm ngược',
-    searchPairPlaceholder: 'Tìm trong Top {count} coin OKX (BTC, ETH, SOL...)',
+    searchPairPlaceholder: 'Tìm trong Top {count} coin Binance (BTC, ETH, SOL...)',
     topPerpHeader: 'Top {count} USDT-M Vĩnh viễn',
     priceChangeHeader: 'Giá / Biến động 24h',
     noPairFound: 'Không tìm thấy cặp nào khớp "{query}".',
@@ -29,7 +29,7 @@ export const translations = {
 
     // Chart
     timeframeLabel: 'Khung:',
-    candlesCount: '({count} nến OKX)',
+    candlesCount: '({count} nến Binance)',
 
     // Order Book
     orderBookTab: 'Sổ lệnh',
@@ -176,7 +176,7 @@ export const translations = {
     low24h: '24h Low',
     vol24h: '24h Vol (USDT)',
     fundingCountdown: 'Funding / Countdown',
-    searchPairPlaceholder: 'Search Top {count} OKX coins (BTC, ETH, SOL...)',
+    searchPairPlaceholder: 'Search Top {count} Binance coins (BTC, ETH, SOL...)',
     topPerpHeader: 'Top {count} USDT-M Perpetual',
     priceChangeHeader: 'Price / 24h Change',
     noPairFound: 'No pairs matching "{query}".',
@@ -184,7 +184,7 @@ export const translations = {
 
     // Chart
     timeframeLabel: 'TF:',
-    candlesCount: '({count} OKX bars)',
+    candlesCount: '({count} Binance bars)',
 
     // Order Book
     orderBookTab: 'Order Book',

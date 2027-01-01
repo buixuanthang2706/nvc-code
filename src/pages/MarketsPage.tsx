@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, Search } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useTrading } from '../context/TradingContext';
 import type { MarketInfo } from '../types/trading';
-import { displaySymbol, formatCompactUsdt, formatPrice, marketChangePct as changePct } from '../utils/format';
+import { displaySymbol, formatCompactUsdt, formatPrice, marketChangePct as changePct, fmtNum } from '../utils/format';
 
 type SortKey = 'volume' | 'gainers' | 'losers' | 'price';
 
@@ -61,11 +61,11 @@ export const MarketsPage: React.FC<Props> = ({ onOpenTrade }) => {
       <div className="flex items-center justify-between">
         <h1 className="hidden lg:block text-lg font-bold text-white">{isVi ? 'Thị trường' : 'Markets'}</h1>
         <span className="text-[11px] text-[#848e9c]">
-          {isVi ? 'Hợp đồng vĩnh viễn USDT' : 'USDT perpetuals'} · {isLiveOkx ? (isVi ? 'Dữ liệu: OKX' : 'Data: OKX') : 'Demo'}
+          {isVi ? 'Hợp đồng vĩnh viễn USDT' : 'USDT perpetuals'} · {isLiveOkx ? (isVi ? 'Dữ liệu: Binance' : 'Data: Binance') : 'Demo'}
         </span>
       </div>
 
-      <div className="flex items-center gap-2 bg-[#19191b] border border-[#262930] rounded-lg px-3 py-2 focus-within:border-[#848e9c]">
+      <div className="flex items-center gap-2 bg-[#1e2329] border border-[#2b3139] rounded-lg px-3 py-2 focus-within:border-[#848e9c]">
         <Search className="w-4 h-4 text-[#848e9c]" />
         <input
           value={q}
@@ -75,7 +75,7 @@ export const MarketsPage: React.FC<Props> = ({ onOpenTrade }) => {
         />
       </div>
 
-      <div className="flex items-center gap-4 border-b border-[#262930] text-sm">
+      <div className="flex items-center gap-4 border-b border-[#2b3139] text-sm">
         {tabs.map((tb) => (
           <button
             key={tb.key}
@@ -108,23 +108,23 @@ export const MarketsPage: React.FC<Props> = ({ onOpenTrade }) => {
             <button
               key={m.symbol}
               onClick={() => onOpenTrade(m.symbol)}
-              className="grid grid-cols-[1fr_auto_88px] gap-3 items-center px-1 py-2.5 hover:bg-[#19191b] rounded cursor-pointer text-left"
+              className="grid grid-cols-[1fr_auto_88px] gap-3 items-center px-1 py-2.5 hover:bg-[#1e2329] rounded cursor-pointer text-left"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="text-sm font-semibold text-white">{displaySymbol(m.symbol)}</span>
-                  <span className="text-[10px] px-1 rounded bg-[#232326] text-[#848e9c]">{isVi ? 'Vĩnh viễn' : 'Perp'}</span>
+                  <span className="text-[10px] px-1 rounded bg-[#2b3139] text-[#848e9c]">{isVi ? 'Vĩnh viễn' : 'Perp'}</span>
                 </div>
                 <div className="text-[11px] text-[#848e9c] font-mono-num">Vol {formatCompactUsdt(m.volume24h)}</div>
               </div>
               <div className="text-right text-sm font-mono-num text-white">{formatPrice(m.lastPrice, m.priceDecimals)}</div>
               <div
                 className={`text-center text-[13px] font-semibold font-mono-num py-1.5 rounded ${
-                  pct >= 0 ? 'bg-[#2ebdcf] text-white' : 'bg-[#f0466e] text-white'
+                  pct >= 0 ? 'bg-[#0ecb81] text-white' : 'bg-[#f6465d] text-white'
                 }`}
               >
                 {pct >= 0 ? '+' : ''}
-                {pct.toFixed(2)}%
+                {fmtNum(pct, 2)}%
               </div>
             </button>
           );

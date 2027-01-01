@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { type Language, type TranslationKey, translations } from '../i18n/translations';
+import { setNumberLocale } from '../utils/format';
 
 const LANG_STORAGE_KEY = 'okx_futures_lang_v1';
 
@@ -24,6 +25,8 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({
     }
     return 'vi';
   });
+  // Set before children render so every formatter sees the current language.
+  setNumberLocale(lang === 'vi' ? 'vi-VN' : 'en-US');
 
   useEffect(() => {
     try {

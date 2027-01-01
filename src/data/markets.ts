@@ -412,7 +412,7 @@ export const SEED_TRANSACTIONS: WalletTransaction[] = [
     type: 'Deposit',
     amount: 9260.0,
     balanceAfter: 9260.0,
-    note: 'Nạp vốn tài khoản Demo Futures OKX',
+    note: 'Nạp vốn tài khoản Demo Futures NVC',
     createdAt: now - 80 * HOUR,
   },
 ];
